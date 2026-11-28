@@ -5,12 +5,17 @@
 'use strict';
 
 class PickupItem extends Entity {
-  constructor(mesh, inner, gl, floorRing, meshes) {
+  constructor(mesh, inner, gl, floorRing, meshes, extras) {
     super(mesh);
     this.inner = inner;
     this.gl = gl;
     this.floorRing = floorRing;
     this.meshes = meshes; // { heal, magnet, nuke, boost }
+    this.outerRing = extras ? extras.outerRing : null;
+    this.beam = extras ? extras.beam : null;
+    this.badge = extras ? extras.badge : null;
+    this.badgeMats = extras ? extras.badgeMats : null;
+    this.animParts = extras ? extras.animParts : null;
     this.type = 'heal';
     this.life = 0;
     this.t = 0;
@@ -20,14 +25,20 @@ class PickupItem extends Entity {
     const def = PK_TYPES[type];
     if (!def) return;
     this.type = type;
-    this.life = 18;
+    this.life = 20;
     this.t = Math.random() * 6;
-    this.pos.set(x, 0.5, z);
+    this.pos.set(x, 0.92, z);
     this.m.visible = true;
     this.on = true;
 
     this.gl.material.color.setHex(def.col);
     this.floorRing.material.color.setHex(def.col);
+    if (this.outerRing && this.outerRing.material) this.outerRing.material.color.setHex(def.col);
+    if (this.beam && this.beam.material) this.beam.material.color.setHex(def.col);
+    if (this.badge && this.badgeMats && this.badgeMats[type]) {
+      this.badge.material = this.badgeMats[type];
+      this.badge.visible = true;
+    }
 
     this.meshes.heal.visible = (type === 'heal');
     this.meshes.magnet.visible = (type === 'magnet');
@@ -55,9 +66,36 @@ class PickupItem extends Entity {
       this.m.visible = true;
     }
 
-    this.inner.rotation.y += dt * 2.2;
-    this.pos.y = 0.5 + Math.sin(this.t * 3.5) * 0.12;
-    this.floorRing.rotation.z += dt * 0.8;
+    this.inner.rotation.y += dt * 1.9;
+    this.pos.y = 0.92 + Math.sin(this.t * 3.2) * 0.16;
+    this.floorRing.rotation.z += dt * 1.15;
+    if (this.outerRing) {
+      this.outerRing.rotation.z -= dt * 0.78;
+      this.outerRing.scale.setScalar(1 + 0.08 * Math.sin(this.t * 4.2));
+    }
+    if (this.beam && this.beam.material) {
+      // Tự động dịu hơn ở mức Vừa/Cao (có Bloom) để tuyệt đối không làm chói lóa mô hình 3D bên trong!
+      const hasBloom = (typeof Q !== 'undefined' && Q && Q.bloom);
+      this.beam.material.opacity = (hasBloom ? 0.10 : 0.16) + 0.05 * Math.sin(this.t * 4.5);
+    }
+    if (this.gl && this.gl.material) {
+      const hasBloom = (typeof Q !== 'undefined' && Q && Q.bloom);
+      this.gl.material.opacity = hasBloom ? 0.28 : 0.42;
+    }
+    if (this.badge) {
+      this.badge.position.y = 1.48 + Math.sin(this.t * 3.6) * 0.07;
+    }
+    if (this.animParts) {
+      if (this.type === 'magnet' && this.animParts.magRingA) {
+        this.animParts.magRingA.rotation.z += dt * 4.2;
+        this.animParts.magRingB.rotation.x -= dt * 3.6;
+      } else if (this.type === 'boost' && this.animParts.boostCageA) {
+        this.animParts.boostCageA.rotation.y += dt * 3.8;
+        this.animParts.boostCageB.rotation.z -= dt * 3.2;
+      } else if (this.type === 'nuke' && this.animParts.nukeRing) {
+        this.animParts.nukeRing.rotation.z += dt * 3.5;
+      }
+    }
     return true;
   }
 

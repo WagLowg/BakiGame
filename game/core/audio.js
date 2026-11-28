@@ -219,67 +219,77 @@ function noise(d, v = 0.2, freq = 800, type = 'lowpass', at = 0, endFreq = 0, pi
 let lastShot = 0, lastPick = 0, lastHit = 0, lastLaser = 0, pickCombo = 0;
 
 const sfx = {
-  /* ---------- Âm Thanh Súng Đầy Uy Lực Nhưng Êm Tai & Cân Bằng (Punchy Ballistic / Plasma) ---------- */
-  shoot(shipClass) {
+  /* ---------- Âm Thanh Súng Đầy Uy Lực & Bám Sát Tốc Độ Bắn (Kể Cả Max ROF + Ult!) ---------- */
+  shoot(shipClass, fireRate) {
     if (!AC || muted) return;
     const n = performance.now();
-    if (n - lastShot < 68) return;
+    // Ngưỡng chống trùng siêu nhỏ 24ms (~41 phát/giây): tuyệt đối KHÔNG bị rớt nhịp/tụt về tốc độ cũ khi max tốc độ bắn!
+    if (n - lastShot < 24) return;
     lastShot = n;
 
     const cls = shipClass || (typeof me !== 'undefined' && me && me.shipClass) || 'striker';
+    const rate = Math.max(1, Number(fireRate) || (typeof me !== 'undefined' && me && me.S && me.S.rate) || 6.5);
+    // Khi bắn cực nhanh (max ROF / Ult), tự động rút gọn đuôi âm & cân bằng âm lượng để tiếng súng giòn rền rõ từng viên mà không bị ù hay chói!
+    const durSc = Math.max(0.42, Math.min(1.0, 9.5 / rate));
+    const volSc = Math.max(0.52, Math.min(1.0, Math.sqrt(7.5 / rate)));
+    const rofPitch = 1 + Math.min(0.18, Math.max(0, rate - 8) * 0.009);
     const t = AC.currentTime;
-    const pitch = rnd(0.94, 1.06);
+    const pitch = rnd(0.95, 1.05) * rofPitch;
 
     const kick = (fStart, fEnd, dur, vol) => {
+      const d = Math.max(0.022, dur * durSc);
+      const v = vol * volSc;
       const o = AC.createOscillator(), g = AC.createGain();
       o.type = 'sine';
       o.frequency.setValueAtTime(fStart, t);
-      o.frequency.exponentialRampToValueAtTime(Math.max(28, fEnd), t + dur * 0.65);
+      o.frequency.exponentialRampToValueAtTime(Math.max(28, fEnd), t + d * 0.65);
       g.gain.setValueAtTime(0.0001, t);
-      g.gain.linearRampToValueAtTime(vol, t + 0.002);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      g.gain.linearRampToValueAtTime(v, t + 0.0018);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + d);
       o.connect(g);
-      routeOut(g, 0.06);
-      o.start(t); o.stop(t + dur + 0.02);
+      routeOut(g, 0.05);
+      o.start(t); o.stop(t + d + 0.015);
     };
 
     const crack = (dur, vol, fStart, fEnd, filtType = 'bandpass', qVal = 1.1, usePink = false) => {
       if (!noiseBuf) return;
+      const d = Math.max(0.016, dur * durSc);
+      const v = vol * volSc;
       const s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain();
       s.buffer = (usePink && pinkBuf) ? pinkBuf : noiseBuf;
       f.type = filtType; f.Q.value = qVal;
       f.frequency.setValueAtTime(fStart, t);
-      f.frequency.exponentialRampToValueAtTime(Math.max(100, fEnd), t + dur);
+      f.frequency.exponentialRampToValueAtTime(Math.max(100, fEnd), t + d);
       g.gain.setValueAtTime(0.0001, t);
-      g.gain.linearRampToValueAtTime(vol, t + 0.0015);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      g.gain.linearRampToValueAtTime(v, t + 0.0012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + d);
       s.connect(f); f.connect(g);
-      routeOut(g, 0.10);
-      s.start(t, Math.random() * 0.4); s.stop(t + dur + 0.025);
+      routeOut(g, 0.08);
+      s.start(t, Math.random() * 0.4); s.stop(t + d + 0.02);
     };
 
     if (cls === 'colossus') {
       // Thiết Giáp: Pháo nặng chắc gọn, bass sâu vừa tai
       kick(175 * pitch, 38 * pitch, 0.115, 0.22);
-      tone(260 * pitch, 0.095, 'sawtooth', 0.095, 0.24, t, 1500, 0.12, 1.5);
+      tone(260 * pitch, Math.max(0.028, 0.095 * durSc), 'sawtooth', 0.095 * volSc, 0.24, t, 1500, 0.10, 1.5);
       crack(0.075, 0.14, 1500, 260, 'lowpass', 1.0, true);
       crack(0.032, 0.10, 3000, 950, 'bandpass', 1.2, false);
     } else if (cls === 'phantom') {
       // Bóng Ma: Súng Gauss sắc gọn, đanh nhẹ không chói
       kick(230 * pitch, 50 * pitch, 0.07, 0.17);
-      tone(480 * pitch, 0.065, 'triangle', 0.085, 0.22, t, 2600, 0.14, 1.4);
+      tone(480 * pitch, Math.max(0.022, 0.065 * durSc), 'triangle', 0.085 * volSc, 0.22, t, 2600, 0.12, 1.4);
       crack(0.04, 0.13, 4200, 1250, 'highpass', 1.0, false);
-      fmTone(1050 * pitch, 260 * pitch, 2.0, 280, 0.055, 0.055, t, 0.14);
+      fmTone(1050 * pitch, 260 * pitch, 2.0, 280, Math.max(0.02, 0.055 * durSc), 0.055 * volSc, t, 0.12);
     } else if (cls === 'dronemaster') {
       // Chỉ Huy: Pháo xung gọn chắc, hài hòa
       kick(205 * pitch, 48 * pitch, 0.08, 0.18);
-      tone(330 * pitch, 0.07, 'triangle', 0.085, 0.25, t, 2000, 0.12, 1.4);
+      tone(330 * pitch, Math.max(0.024, 0.07 * durSc), 'triangle', 0.085 * volSc, 0.25, t, 2000, 0.10, 1.4);
       crack(0.045, 0.11, 2400, 680, 'bandpass', 1.1, false);
-      fmTone(720 * pitch, 210 * pitch, 1.6, 220, 0.055, 0.05, t, 0.15);
+      fmTone(720 * pitch, 210 * pitch, 1.6, 220, Math.max(0.02, 0.055 * durSc), 0.05 * volSc, t, 0.12);
     } else {
       // Tiên Phong (Striker): Súng trường Rail-Cannon chắc nịch, gọn tai
       kick(215 * pitch, 46 * pitch, 0.085, 0.19);
-      tone(360 * pitch, 0.072, 'sawtooth', 0.082, 0.22, t, 2000, 0.12, 1.5);
+      tone(360 * pitch, Math.max(0.024, 0.072 * durSc), 'sawtooth', 0.082 * volSc, 0.22, t, 2000, 0.10, 1.5);
       crack(0.048, 0.13, 2000, 420, 'lowpass', 1.0, true);
       crack(0.028, 0.10, 3800, 1150, 'bandpass', 1.1, false);
     }

@@ -139,16 +139,18 @@ function applyFx(ev) {
     case 'pb': {
       if (ev[2] === NET.myId) break;
       const b = PB.get(); b.id = ev[1]; b.owner = ev[2];
-      b.m.position.set(ev[3], 0.65, ev[4]); b.v.set(ev[5], 0, ev[6]); b.spd = Math.hypot(ev[5], ev[6]);
+      b.m.position.set(ev[3], 0.88, ev[4]); b.v.set(ev[5], 0, ev[6]); b.spd = Math.hypot(ev[5], ev[6]);
       b.life = 1.1; b.pierce = 0; b.hit.clear(); const vs = Math.pow(ev[7], 0.6);
-      b.core.scale.set(vs * 0.8, vs * 0.8, vs * 2.6); b.m.rotation.y = Math.atan2(ev[5], ev[6]);
+      b.core.scale.set(vs * 0.95, vs * 0.95, vs * 3.0); b.m.rotation.y = Math.atan2(ev[5], ev[6]);
       const os = ships.get(ev[2]); const oc = os ? shipHex(os.slot) : 0xffb547;
-      b.gl.material.color.setHex(oc); b.core.material.color.copy(lighten(oc, 0.3)); b.gl.scale.setScalar(1.05 * vs);
+      if (b.shell) { b.shell.scale.set(vs * 1.15, vs * 1.15, vs * 3.3); b.shell.material.color.setHex(oc); }
+      if (b.halo) b.halo.scale.setScalar(1.38 * vs);
+      b.gl.material.color.setHex(oc); b.core.material.color.copy(lighten(oc, 0.72)); b.gl.scale.setScalar(1.48 * vs);
       netPB.set(b.id, b); break;
     }
     case 'pf': { const b = netPB.get(ev[1]); if (b) { PB.free(b); netPB.delete(ev[1]); } break; }
     case 'eb': {
-      const b = EB.get(); b.id = ev[1]; b.m.position.set(ev[2], 0.8, ev[3]); b.v.set(ev[4], 0, ev[5]);
+      const b = EB.get(); b.id = ev[1]; b.m.position.set(ev[2], 0.96, ev[3]); b.v.set(ev[4], 0, ev[5]);
       b.life = 6; b.m.rotation.y = Math.atan2(ev[4], ev[5]);
       const sz = ev[6] || 1;
       const kd = (typeof EB_KINDS !== 'undefined' && ev[7] !== undefined) ? (EB_KINDS[ev[7]] || 'orb') : 'orb';
@@ -225,7 +227,7 @@ function pullAt(x, z) {
     if (e.dead) continue;
     let k = 0;
     if (e.type === 'hole') k = e.st ? -18 : 30;
-    else if (e.type === 'ultimate' && e.a > 0.5) k = 26;
+    else if ((e.type === 'ultimate' || e.type === 'boss') && e.a > 0.5) k = 26;
     if (!k) continue;
     const dx = e.m.position.x - x, dz = e.m.position.z - z, d = Math.hypot(dx, dz) || 1;
     pullV.x += dx / d * k / (2 + d * 0.6); pullV.z += dz / d * k / (2 + d * 0.6);

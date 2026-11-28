@@ -96,7 +96,11 @@ function hud() {
   if (G.bossR > 0) {
     $('boss').hidden = false;
     $('boss').classList.toggle('inv', !!G.bossInv);
-    $('bossName').textContent = G.bossKind >= 0 ? BOSSES[G.bossKind].name : 'LÕI HƯ KHÔNG';
+    const dreadNames = ['LÕI HAKUREI', 'LÕI HỒNG MA', 'LÕI BĂNG GIÁ', 'LÕI NGUYỆT TRÚC', 'LÕI HƯ KHÔNG'];
+    const curStyle = (typeof getCurrentTheme === 'function' && getCurrentTheme()) ? (getCurrentTheme().style % 5) : 4;
+    $('bossName').textContent = G.bossKind >= 0
+      ? ((typeof getBossDisplay === 'function') ? getBossDisplay(G.bossKind).name : BOSSES[G.bossKind].name)
+      : dreadNames[curStyle];
     $('bossInfo').textContent = G.bossInfo || '';
     const w = G.bossR * 100 + '%';
     $('bossFill').style.width = w;

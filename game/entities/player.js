@@ -742,15 +742,29 @@ scene.add(plight);
 
 const reticle = new THREE.Group();
 {
-  const r1 = new THREE.Mesh(new THREE.RingGeometry(0.38, 0.46, 32), basicGlow(0xffc04d, 0.95));
-  r1.rotation.x = -Math.PI / 2;
-  reticle.add(r1);
+  // Viền nền tương phản tối + depthTest: false & renderOrder cao để tâm ngắm TUYỆT ĐỐI KHÔNG BAO GIỜ bị chìm dưới mặt đất hay vật thể!
+  const retBgMat = new THREE.MeshBasicMaterial({ color: 0x070312, transparent: true, opacity: 0.78, depthTest: false, depthWrite: false, side: THREE.DoubleSide });
+  const retGoldMat = new THREE.MeshBasicMaterial({ color: 0xffd25a, transparent: true, opacity: 0.98, depthTest: false, depthWrite: false, side: THREE.DoubleSide });
+  const retCoreMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 1.0, depthTest: false, depthWrite: false, side: THREE.DoubleSide });
+
+  const rBg = new THREE.Mesh(new THREE.RingGeometry(0.32, 0.56, 32), retBgMat);
+  rBg.rotation.x = -Math.PI / 2; rBg.renderOrder = 20;
+  const r1 = new THREE.Mesh(new THREE.RingGeometry(0.38, 0.49, 32), retGoldMat);
+  r1.rotation.x = -Math.PI / 2; r1.renderOrder = 21;
+  const dotBg = new THREE.Mesh(new THREE.CircleGeometry(0.14, 16), retBgMat);
+  dotBg.rotation.x = -Math.PI / 2; dotBg.renderOrder = 20;
+  const dot = new THREE.Mesh(new THREE.CircleGeometry(0.085, 16), retCoreMat);
+  dot.rotation.x = -Math.PI / 2; dot.renderOrder = 21;
+  reticle.add(rBg, r1, dotBg, dot);
+
   for (let i = 0; i < 4; i++) {
-    const t = new THREE.Mesh(new THREE.PlaneGeometry(0.06, 0.28), basicGlow(0xffc04d, 0.95));
-    t.rotation.x = -Math.PI / 2;
-    t.rotation.z = i * Math.PI / 2;
-    t.position.set(Math.sin(i * Math.PI / 2) * 0.66, 0, Math.cos(i * Math.PI / 2) * 0.66);
-    reticle.add(t);
+    const a = i * Math.PI / 2;
+    const tx = Math.sin(a) * 0.68, tz = Math.cos(a) * 0.68;
+    const tb = new THREE.Mesh(new THREE.PlaneGeometry(0.14, 0.36), retBgMat);
+    tb.rotation.x = -Math.PI / 2; tb.rotation.z = a; tb.position.set(tx, 0, tz); tb.renderOrder = 20;
+    const t = new THREE.Mesh(new THREE.PlaneGeometry(0.07, 0.28), retGoldMat);
+    t.rotation.x = -Math.PI / 2; t.rotation.z = a; t.position.set(tx, 0, tz); t.renderOrder = 21;
+    reticle.add(tb, t);
   }
   scene.add(reticle);
 }

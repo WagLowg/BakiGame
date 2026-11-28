@@ -74,7 +74,7 @@ try {
   if (THREE.EffectComposer && THREE.UnrealBloomPass && THREE.RenderPass) {
     composer = new THREE.EffectComposer(renderer);
     composer.addPass(new THREE.RenderPass(scene, cam));
-    bloomPass = new THREE.UnrealBloomPass(new THREE.Vector2(512, 512), 0.42, 0.38, 0.78);
+    bloomPass = new THREE.UnrealBloomPass(new THREE.Vector2(512, 512), 0.34, 0.34, 0.84);
     composer.addPass(bloomPass);
     if (THREE.ShaderPass) {
       postPass = new THREE.ShaderPass(POST);
@@ -113,6 +113,28 @@ const ringTex = canvasTex(256, (g, s) => {
   g.fillStyle = r;
   g.fillRect(0, 0, s, s);
 });
+
+const darkHaloTex = canvasTex(128, (g, s) => {
+  const r = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
+  r.addColorStop(0, 'rgba(6,2,14,0.94)');
+  r.addColorStop(0.50, 'rgba(6,2,14,0.78)');
+  r.addColorStop(0.78, 'rgba(6,2,14,0.28)');
+  r.addColorStop(1, 'rgba(6,2,14,0)');
+  g.fillStyle = r;
+  g.fillRect(0, 0, s, s);
+});
+const darkHaloMats = new Map();
+function darkHalo(size, op = 0.78) {
+  let m = darkHaloMats.get(op);
+  if (!m) {
+    m = new THREE.SpriteMaterial({ map: darkHaloTex, color: 0xffffff, transparent: true, opacity: op, blending: THREE.NormalBlending, depthWrite: false });
+    darkHaloMats.set(op, m);
+  }
+  const s = new THREE.Sprite(m);
+  s.scale.setScalar(size);
+  s.renderOrder = 2;
+  return s;
+}
 
 const spriteMats = new Map();
 function glowMatS(col, op = 1) {

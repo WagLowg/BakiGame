@@ -377,7 +377,7 @@ function rawToast(txt) {
   t.classList.add('go');
 }
 function rawIntro(idx) {
-  const b = BOSSES[idx];
+  const b = (typeof getBossDisplay === 'function') ? getBossDisplay(idx) : BOSSES[idx];
   if (!b) return;
   $('introK').textContent = idx === 9 ? 'TRẬN CUỐI' : 'BOSS ĐẶC BIỆT · ĐỢT ' + ((idx + 1) * 10);
   $('introT').textContent = b.name;

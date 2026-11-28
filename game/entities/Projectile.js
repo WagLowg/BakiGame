@@ -35,18 +35,21 @@ class Projectile extends Entity {
 }
 
 class PlayerBullet extends Projectile {
-  constructor(group, core, gl) {
+  constructor(group, core, gl, shell, halo) {
     super(group);
     this.core = core;
     this.gl = gl;
+    this.shell = shell || null;
+    this.halo = halo || null;
   }
 }
 
 class EnemyBullet extends Projectile {
-  constructor(group, core, gl, shapes, outerMats) {
+  constructor(group, core, gl, shapes, outerMats, halo) {
     super(group);
     this.core = core;
     this.gl = gl;
+    this.halo = halo || null;
     this.shapes = shapes || null;
     this.outerMats = outerMats || [];
     this.activeShape = null;
@@ -57,11 +60,12 @@ class EnemyBullet extends Projectile {
 
   setStyle(kind, col, size = 1) {
     this.kind = kind || 'orb';
+    const visSize = size * 1.24;
     if (this.shapes) {
       for (const k in this.shapes) this.shapes[k].visible = (k === this.kind);
       this.activeShape = this.shapes[this.kind] || this.shapes.orb;
       if (this.activeShape) {
-        this.activeShape.scale.setScalar(size);
+        this.activeShape.scale.setScalar(visSize);
         this.activeShape.rotation.set(0, 0, 0);
       }
     }
@@ -73,14 +77,25 @@ class EnemyBullet extends Projectile {
         this.gl.material.color.setHex(col);
       }
     }
-    this.spin = (this.kind === 'star') ? 7.5 : (this.kind === 'ring') ? 4.2 : (this.kind === 'talisman') ? 2.5 : 0;
-    this.r = (this.kind === 'ring' ? 0.38 : this.kind === 'needle' ? 0.28 : 0.32) * size;
+    this.spin = (this.kind === 'star' || this.kind === 'scythe') ? 9.5
+      : (this.kind === 'gear' || this.kind === 'coin') ? 6.8
+      : (this.kind === 'magma' || this.kind === 'singularity') ? 4.8
+      : (this.kind === 'ring') ? 4.2
+      : (this.kind === 'talisman' || this.kind === 'musicnote') ? 2.6 : 0;
+    // Giữ hitbox công bằng y như cũ trong khi hình khối nổi rõ hơn để người chơi né đạn dễ quan sát!
+    this.r = (this.kind === 'ring' || this.kind === 'singularity' || this.kind === 'gear' ? 0.38
+      : (this.kind === 'needle' || this.kind === 'stinger' || this.kind === 'missile') ? 0.28
+      : 0.33) * size;
+    const isHeavyKind = (this.kind === 'ring' || this.kind === 'singularity' || this.kind === 'gear' || this.kind === 'scythe' || this.kind === 'magma');
     if (this.core) {
       this.core.visible = !this.shapes;
-      this.core.scale.set(1.2 * size, 1.2 * size, 1.8 * size);
+      this.core.scale.set(1.35 * size, 1.35 * size, 2.0 * size);
+    }
+    if (this.halo) {
+      this.halo.scale.setScalar((isHeavyKind ? 2.25 : 1.78) * size);
     }
     if (this.gl) {
-      this.gl.scale.setScalar((this.kind === 'ring' ? 2.2 : 1.65) * size);
+      this.gl.scale.setScalar((isHeavyKind ? 2.75 : 2.2) * size);
     }
   }
 }
