@@ -24,10 +24,10 @@ class CameraController {
     const portrait = this.cam.aspect < 0.85;
 
     if (!isLive) {
-      // Menu / Lobby Camera lơ lửng xoay nhẹ
-      const a = tAll * 0.08;
-      this.cam.position.set(Math.sin(a) * 34, 24, Math.cos(a) * 34);
-      this.cam.lookAt(0, 0, 0);
+      // Menu / Lobby Camera bay quanh đấu trường ở góc thấp hơn để khoe trọn kiến trúc 3D & trăng/núi phía sau
+      const a = tAll * 0.11;
+      this.cam.position.set(Math.sin(a) * 39, 17.5, Math.cos(a) * 39);
+      this.cam.lookAt(0, 1.2, 0);
       return;
     }
 
@@ -37,9 +37,10 @@ class CameraController {
       f = alive.length > 0 ? alive[0] : me;
     }
     const pp = f ? f.pos : tmp.set(0, 0, 0);
-    const k = (portrait ? 1.45 : 1) * (bossActive ? 1.15 : 1);
+    const k = (portrait ? 1.42 : 1) * (bossActive ? 1.15 : 1);
 
-    this.camPos.set(pp.x, 24 * k, pp.z + 13 * k);
+    // Góc nhìn 3D nghiêng ~51°: vừa thấy rõ chiều sâu cảnh quan 3D dưới sàn & công trình quanh rìa, vừa né đạn chuẩn xác
+    this.camPos.set(pp.x, 22.0 * k, pp.z + 17.5 * k);
     this.cam.position.lerp(this.camPos, Math.min(1, dt * 5));
 
     // Xử lý Rung màn hình (Screen Shake)
@@ -51,6 +52,6 @@ class CameraController {
       this.cam.position.z += rnd(-s, s);
     }
 
-    this.cam.lookAt(pp.x, 0, pp.z - 1);
+    this.cam.lookAt(pp.x, -0.5, pp.z - 2.2);
   }
 }

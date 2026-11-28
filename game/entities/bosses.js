@@ -5,8 +5,20 @@
 'use strict';
 
 const angTo = (x, z, s) => Math.atan2(s.pos.x - x, s.pos.z - z);
-function spray(x, z, n, spd, off = 0, size = 1) { for (let k = 0; k < n; k++) fireE(x, z, off + k * TAU / n, spd, size); }
-function fan(x, z, a, n, spread, spd, size = 1) { for (let k = 0; k < n; k++) fireE(x, z, a + (n > 1 ? (k / (n - 1) - 0.5) * spread : 0), spd, size); }
+function spray(x, z, n, spd, off = 0, size = 1, kind = null, col = null) {
+  for (let k = 0; k < n; k++) {
+    const c = Array.isArray(col) ? col[k % col.length] : col;
+    const kd = Array.isArray(kind) ? kind[k % kind.length] : kind;
+    fireE(x, z, off + k * TAU / n, spd, size, kd, c);
+  }
+}
+function fan(x, z, a, n, spread, spd, size = 1, kind = null, col = null) {
+  for (let k = 0; k < n; k++) {
+    const c = Array.isArray(col) ? col[k % col.length] : col;
+    const kd = Array.isArray(kind) ? kind[k % kind.length] : kind;
+    fireE(x, z, a + (n > 1 ? (k / (n - 1) - 0.5) * spread : 0), spd, size, kd, c);
+  }
+}
 function laserAt(x, z, s, w, warn, fire, col, dmg) { const a = angTo(x, z, s); rawBeam(x, z, x + Math.sin(a) * 70, z + Math.cos(a) * 70, w, warn, fire, col, dmg); if (typeof q === 'function') q(['L', r2(x), r2(z), r2(x + Math.sin(a) * 70), r2(z + Math.cos(a) * 70), r2(w), r2(warn), r2(fire), col]); if (isHost()) sfx.warn(); }
 function shock(x, z, spd, maxR, dmg, col) { shocks.push({ x, z, r: 0, spd, maxR, dmg, hit: new Set() }); rawShock(x, z, spd, maxR, col); if (typeof q === 'function') q(['W', r2(x), r2(z), r2(spd), r2(maxR), col]); }
 function markShip(s, dur) { rawMark(s.id, dur); if (typeof q === 'function') q(['mk', s.id, r2(dur)]); }
@@ -102,7 +114,7 @@ function mineBoom(e) {
   if (e.dead) return;
   const p = e.m.position; e.dead = true; e.silent = true;
   deathFx(p.x, 0.5, p.z, 0xff3355, 1.3);
-  spray(p.x, p.z, 8, 7, Math.random(), 0.9);
+  spray(p.x, p.z, 8, 7, Math.random(), 0.9, 'flame', 0xff3b52);
   shock(p.x, p.z, 9, 3.5, enemyDmg(14), 0xff3355);
   snd('kill');
 }
@@ -117,7 +129,7 @@ const AI = {
         const a = Math.random() * TAU, r = rnd(5, RA - 3);
         spawnEnemy('egg', Math.cos(a) * r, Math.sin(a) * r, 0.4, { hatch: 0, owner: e });
       }
-      spray(m.x, m.z, 12, 8, Math.random(), 1.1); snd('big'); shake(0.4);
+      spray(m.x, m.z, 12, 8, Math.random(), 1.1, ['needle', 'orb'], [0xffcc33, 0xff8c24]); snd('big'); shake(0.4);
     }
     e.inv = !e.open;
     e.beeT -= dt;
@@ -173,7 +185,7 @@ const AI = {
     e.inv = e.st === 0;
     if (e.st === 0) {
       e.spitT -= dt;
-      if (e.spitT <= 0) { e.spitT = e.hp < e.max * 0.5 ? 2 : 2.7; spray(e.m.position.x, e.m.position.z, 10, 6, Math.random(), 1.9); snd('enemyShot'); }
+      if (e.spitT <= 0) { e.spitT = e.hp < e.max * 0.5 ? 2 : 2.7; spray(e.m.position.x, e.m.position.z, 10, 6, Math.random(), 1.65, ['star', 'orb'], [0xb06bff, 0x5ce6ff]); snd('enemyShot'); }
     }
     e.m.rotation.y += dt * (e.st ? 3 : 1);
     G.bossInfo = e.st ? 'LÕI LỘ RA' : 'ĐANG HÚT';
@@ -207,7 +219,7 @@ const AI = {
     e.fireT -= dt;
     if (e.fireT <= 0 && tgt) {
       e.fireT = e.hp < e.max * 0.5 ? 1.7 : 2.4;
-      fan(e.m.position.x, e.m.position.z, angTo(e.m.position.x, e.m.position.z, tgt), 3, 0.5, 11, 1.1);
+      fan(e.m.position.x, e.m.position.z, angTo(e.m.position.x, e.m.position.z, tgt), 3, 0.5, 11, 1.1, 'crystal', e.type === 'twinA' ? 0xb8f0ff : 0x9b6bff);
       snd('enemyShot');
     }
     if (!(p && p.down > 0) && !(e.down > 0)) G.bossInfo = 'BẮN VÀO MẶT TỐI';
@@ -221,7 +233,7 @@ const AI = {
     else if (!alive && e.summoned) { e.vuln = 6; e.st = 1; banner('NHẠC TẮT!', 'Bắn Nhạc Trưởng ngay'); snd('big'); }
     else { e.st = 0; e.inv = true; e.hp = Math.min(e.max, e.hp + e.max * 0.012 * dt); }
     e.beatT -= dt;
-    if (e.beatT <= 0) { e.beatT = 60 / 116 * 2; e.ang += 0.45; spray(e.m.position.x, e.m.position.z, 6, 6, e.ang, 0.9); e.punch = 1; }
+    if (e.beatT <= 0) { e.beatT = 60 / 116 * 2; e.ang += 0.45; spray(e.m.position.x, e.m.position.z, 6, 6, e.ang, 0.95, ['star', 'ring'], NOTE_COLS); e.punch = 1; }
     e.m.rotation.y += dt * 0.2;
     G.bossInfo = e.vuln > 0 ? 'BẮN NGAY · ' + e.vuln.toFixed(1) + 's' : 'NỐT NHẠC: ' + alive;
     return false;
@@ -272,7 +284,7 @@ const AI = {
     e.fireT -= dt;
     if (e.fireT <= 0 && tgt) {
       e.fireT = 2; const n = Math.min(7, 1 + e.stolen.length);
-      fan(e.m.position.x, e.m.position.z, angTo(e.m.position.x, e.m.position.z, tgt), n, 0.18 * n, 11, 1); snd('enemyShot');
+      fan(e.m.position.x, e.m.position.z, angTo(e.m.position.x, e.m.position.z, tgt), n, 0.18 * n, 11, 1, 'talisman', [0x45ff9a, 0xffe066]); snd('enemyShot');
     }
     let best = null, bd = 14 * 14;
     for (const g of GM.items) {
@@ -393,8 +405,8 @@ const AI = {
 
       if (pick === 'eggs') { for (let i = 0; i < 4; i++) { const a = Math.random() * TAU, rr = rnd(6, RA - 3); spawnEnemy('egg', Math.cos(a) * rr, Math.sin(a) * rr, 0.4, { hatch: 0, owner: e }); } e.atkT = 3; }
       else if (pick === 'pull') { e.pullT = 3; banner('LỰC HÚT', 'Chạy ra xa!'); e.atkT = 4; }
-      else if (pick === 'burst') { spray(p.x, p.z, ph === 3 ? 32 : 24, 10, Math.random(), 1.2); snd('big'); shake(0.5); e.atkT = 2.2; }
-      else if (pick === 'twin') { for (let k = 0; k < 2; k++) fan(p.x, p.z, angTo(p.x, p.z, tgt) + (k ? 0.6 : -0.6), 5, 0.8, 12, 1); e.atkT = 2.5; }
+      else if (pick === 'burst') { spray(p.x, p.z, ph === 3 ? 32 : 24, 10, Math.random(), 1.15, ['ring', 'star'], [0xff3b8d, 0xffd24d, 0x5ce6ff, 0xc26bff]); snd('big'); shake(0.5); e.atkT = 2.2; }
+      else if (pick === 'twin') { for (let k = 0; k < 2; k++) fan(p.x, p.z, angTo(p.x, p.z, tgt) + (k ? 0.6 : -0.6), 5, 0.8, 12, 1, 'needle', k ? 0xff4278 : 0x5ce6ff); e.atkT = 2.5; }
       else if (pick === 'decoy') { for (let i = 0; i < 3; i++) { const a = Math.random() * TAU; spawnEnemy('decoy', p.x + Math.cos(a) * 4, p.z + Math.sin(a) * 4, 0.3, { owner: e }); } e.atkT = 3.5; }
       else if (pick === 'bubble') { for (let i = 0; i < 2; i++) { const a = Math.random() * TAU, rr = rnd(6, RA - 6); spawnEnemy('bubble', Math.cos(a) * rr, Math.sin(a) * rr, 0.5, { life: 9, owner: e }); } e.atkT = 3; }
       else if (pick === 'charge') { e.charge = 1.2; e.chDir = angTo(p.x, p.z, tgt); snd('dash'); e.atkT = 3; }
@@ -402,7 +414,12 @@ const AI = {
     }
     if (ph === 3) {
       e.spT -= dt;
-      if (e.spT <= 0) { e.spT = 0.11; e.ang = (e.ang || 0) + 0.37; fireE(p.x, p.z, e.ang, 7.5, 1); fireE(p.x, p.z, e.ang + Math.PI, 7.5, 1); }
+      if (e.spT <= 0) {
+        e.spT = 0.11; e.ang = (e.ang || 0) + 0.37;
+        const rc = NOTE_COLS[Math.floor(e.ang * 2) % NOTE_COLS.length];
+        fireE(p.x, p.z, e.ang, 7.5, 1.05, 'star', rc);
+        fireE(p.x, p.z, e.ang + Math.PI, 7.5, 1.05, 'talisman', 0xff3b8d);
+      }
     }
     G.bossInfo = 'GIAI ĐOẠN ' + ph + (ph === 2 && alive ? ' · PHÁ NỐT NHẠC' : '');
     e.m.rotation.y += dt * 0.3;
@@ -429,7 +446,7 @@ function bossAI(e, dt, dx, dz, d) {
     e.modeT -= dt; e.scd -= dt;
     if (e.scd <= 0) {
       e.scd = enr ? 0.055 : 0.075; e.ang += 0.33; const arms = enr ? 4 : 3;
-      for (let k = 0; k < arms; k++) fireE(m.position.x, m.position.z, e.ang + k * TAU / arms, 8.5);
+      for (let k = 0; k < arms; k++) fireE(m.position.x, m.position.z, e.ang + k * TAU / arms, 8.5, 1, k % 2 ? 'needle' : 'flame', k % 2 ? 0xff4278 : 0xff9a3d);
     }
     if (e.modeT <= 0) e.mode = null;
     return [ax, az, spd * 0.35];
@@ -439,8 +456,8 @@ function bossAI(e, dt, dx, dz, d) {
     const pick = ['burst', 'spiral', 'summon', 'charge'][Math.floor(Math.random() * 4)];
     if (pick === 'burst') {
       const n = enr ? 28 : 20, off = Math.random() * TAU;
-      for (let k = 0; k < n; k++) fireE(m.position.x, m.position.z, off + k * TAU / n, 10);
-      if (enr) setTimeout(() => { if (!e.dead && state === 'play') for (let k = 0; k < n; k++) fireE(m.position.x, m.position.z, off + (k + 0.5) * TAU / n, 8); }, 350);
+      for (let k = 0; k < n; k++) fireE(m.position.x, m.position.z, off + k * TAU / n, 10, 1.05, k % 2 ? 'ring' : 'orb', k % 2 ? 0xff3b6b : 0xff9a3d);
+      if (enr) setTimeout(() => { if (!e.dead && state === 'play') for (let k = 0; k < n; k++) fireE(m.position.x, m.position.z, off + (k + 0.5) * TAU / n, 8, 1.05, 'star', 0xffd24d); }, 350);
       G.shake = 0.4; snd('big'); e.atkT = 2.2;
     } else if (pick === 'spiral') { e.mode = 'spiral'; e.modeT = 2.4; e.scd = 0; e.atkT = 3.4; }
     else if (pick === 'summon') {

@@ -111,13 +111,20 @@ function kill(e) {
       s.kx = rnd(-6, 6); s.kz = rnd(-6, 6);
     }
   }
-  if (e.type === 'decoy') spray(p.x, p.z, 8, 7, Math.random(), 0.9);
+  if (e.type === 'decoy') spray(p.x, p.z, 8, 7, Math.random(), 0.9, 'flame', 0xb87bff);
   if (e.type === 'mine') { e.dead = false; mineBoom(e); }
   if (e.type === 'thief') thiefRestore(e);
   if (e.lastBoom > 0) pendingBoom.push({ x: p.x, z: p.z, r: 2.2 + e.lastBoom * 0.8, dmg: e.lastDmg * (0.9 + 0.5 * e.lastBoom), boom: e.lastBoom, src: e.lastDmg });
 
-  if (boss) { G.shake = 1.4; G.slow = 0.9; snd('big'); }
-  else { G.shake = Math.max(G.shake, e.type === 'tank' ? 0.4 : 0.15); snd('kill'); }
+  if (boss) { G.shake = 1.4; G.slow = 0.9; snd('big'); if (typeof gpRumble === 'function') gpRumble(520, 0.75, 0.95, 5); }
+  else {
+    G.shake = Math.max(G.shake, e.type === 'tank' ? 0.4 : 0.15);
+    snd('kill');
+    if (typeof gpRumble === 'function' && (!e.lastShip || e.lastShip === me)) {
+      if (e.type === 'tank') gpRumble(140, 0.4, 0.5, 3);
+      else gpRumble(35, 0.14, 0.06, 1);
+    }
+  }
 }
 
 function hurt(s, d) {
@@ -209,6 +216,7 @@ function shipDie(s) {
   const p = s.pos;
   deathFx(p.x, 0.7, p.z, shipHex(s.slot), 3); snd('big'); G.shake = 1.2;
   if (s.local) {
+    if (typeof gpRumble === 'function') gpRumble(480, 0.8, 1.0, 5);
     if (ships.size > 1) rawBanner('TÀU VỠ', 'Hồi sinh ở đợt sau');
   } else if (typeof q === 'function') {
     q(['dd', s.id]);
@@ -236,7 +244,7 @@ function shoot(s, vis) {
   if (s.local) {
     rawEmit(px + s.aim.x * 1.1, 0.65, pz + s.aim.z * 1.1, 0xffd28a, 3, 3, 0.15, 0.2, 0.35);
     rawGlow(px + s.aim.x * 1.1, 0.65, pz + s.aim.z * 1.1, col, 1.4, 0.06);
-    sfx.shoot();
+    sfx.shoot(s.shipClass);
   }
   s.recoil = 1;
 }
@@ -250,6 +258,7 @@ function dash() {
   me.dashDir.set(dx / l, 0, dz / l); me.dashT = 0.18; me.dashCool = me.S.dashCd; me.dashId++;
   sfx.dash(); rawRing(me.pos.x, me.pos.z, 0x2fe0d0, 3, 0.3); caFx = Math.max(caFx, 0.5);
   rawEmit(me.pos.x, 0.6, me.pos.z, 0x9cf7ff, 14, 6, 0.4, 0.3, 0.4);
+  if (typeof gpRumble === 'function') gpRumble(85, 0.35, 0.15, 2);
 }
 
 function gainXp(v) {

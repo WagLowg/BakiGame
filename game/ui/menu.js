@@ -58,13 +58,14 @@ function toMenu(msg) {
   showBest(); loadKing();
   $('menuMsg').textContent = msg || '';
   $('menu').hidden = false;
+  if (typeof updateArenaPickerUI === 'function') updateArenaPickerUI();
   bgmPause();
 }
 
 function beginPlay() {
   hideScreens(); setHud(true); ovl = false;
   state = 'play';
-  if (!isTouch) canvas.classList.add('aiming');
+  if (!isTouch && !(typeof GamepadCtrl !== 'undefined' && GamepadCtrl.active)) canvas.classList.add('aiming');
   clock.getDelta();
   bgm.currentTime = 0;
   bgmPlay();
@@ -221,12 +222,8 @@ function renderSettings() {
   for (const b of $('qual').children) b.setAttribute('aria-checked', b.dataset.q === SET.quality);
   for (const b of $('shakeSeg').children) b.setAttribute('aria-checked', +b.dataset.s === SET.shake);
   for (const b of $('numSeg').children) b.setAttribute('aria-checked', +b.dataset.n === SET.nums);
-  if ($('gpuInfoTag')) {
-    const gpuText = (typeof GPU_INFO !== 'undefined' && GPU_INFO.gpuName) ? GPU_INFO.gpuName : 'Phần cứng web';
-    $('gpuInfoTag').textContent = (typeof isIGPU !== 'undefined' && isIGPU)
-      ? `⚡ Phát hiện ${gpuText} · Đã bật cấu hình Siêu Mượt 60 FPS`
-      : `🎮 ${gpuText}`;
-  }
+  if ($('rumbleSeg')) for (const b of $('rumbleSeg').children) b.setAttribute('aria-checked', +b.dataset.r === (SET.rumble ?? 1));
+  if ($('assistSeg')) for (const b of $('assistSeg').children) b.setAttribute('aria-checked', +b.dataset.a === (SET.aimAssist ?? 1));
 }
 $('volMusic').addEventListener('input', e => {
   SET.music = +e.target.value; applyVolume(); saveSet(); renderSettings();
@@ -237,6 +234,36 @@ $('volSfx').addEventListener('change', () => { audio(); sfx.pick(); });
 $('qual').addEventListener('click', e => { const q = e.target.dataset && e.target.dataset.q; if (!q) return; SET.quality = q; saveSet(); applyQuality(); renderSettings(); });
 $('shakeSeg').addEventListener('click', e => { const v = e.target.dataset && e.target.dataset.s; if (v === undefined) return; SET.shake = +v; saveSet(); renderSettings(); });
 $('numSeg').addEventListener('click', e => { const v = e.target.dataset && e.target.dataset.n; if (v === undefined) return; SET.nums = +v; saveSet(); renderSettings(); });
+if ($('rumbleSeg')) $('rumbleSeg').addEventListener('click', e => {
+  const v = e.target.dataset && e.target.dataset.r;
+  if (v === undefined) return;
+  SET.rumble = +v; saveSet(); renderSettings();
+  if (SET.rumble && typeof gpRumble === 'function') gpRumble(120, 0.45, 0.35, 3);
+});
+if ($('assistSeg')) $('assistSeg').addEventListener('click', e => {
+  const v = e.target.dataset && e.target.dataset.a;
+  if (v === undefined) return;
+  SET.aimAssist = +v; saveSet(); renderSettings();
+});
+
+/* ---------- Chuyển Tab Hướng Dẫn Điều Khiển (Phím & Chuột / Tay cầm Xbox) ---------- */
+window.setControlsTab = function setControlsTab(tab) {
+  const isXbox = tab === 'xbox';
+  const kbEl = $('ctrlKb'), xbEl = $('ctrlXbox');
+  if (kbEl) kbEl.hidden = isXbox;
+  if (xbEl) xbEl.hidden = !isXbox;
+  document.querySelectorAll('.gp-tab').forEach(btn => {
+    const active = btn.dataset.tab === tab;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-selected', active ? 'true' : 'false');
+  });
+};
+document.querySelectorAll('.gp-tab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    window.setControlsTab(btn.dataset.tab);
+    if (typeof sfx !== 'undefined' && sfx.click) sfx.click();
+  });
+});
 $('setBtn').addEventListener('click', () => openSettings('menu'));
 $('pauseSet').addEventListener('click', () => openSettings('pause'));
 $('setBack').addEventListener('click', closeSettings);
@@ -244,14 +271,20 @@ $('setBack').addEventListener('click', closeSettings);
 function applyQuality() {
   Q = QUAL[SET.quality] || QUAL.low;
   renderer.setPixelRatio(Math.min(typeof devicePixelRatio !== 'undefined' ? devicePixelRatio : 1, Q.pr));
-  if (bloomPass) bloomPass.enabled = !!Q.bloom;
+  if (bloomPass) {
+    bloomPass.enabled = !!Q.bloom;
+    if (Q.bloomStrength !== undefined) bloomPass.strength = Q.bloomStrength;
+    if (Q.bloomRadius !== undefined) bloomPass.radius = Q.bloomRadius;
+    if (Q.bloomThreshold !== undefined) bloomPass.threshold = Q.bloomThreshold;
+  }
   if (postPass) postPass.enabled = !!Q.post;
   if (typeof floorMat !== 'undefined' && floorMat.uniforms && floorMat.uniforms.uSimple) {
     floorMat.uniforms.uSimple.value = Q.simpleFloor ? 1.0 : 0.0;
   }
-  if (typeof dust !== 'undefined') dust.visible = !Q.simpleFloor;
-  if (typeof shards !== 'undefined') {
-    for (const s of shards) s.m.visible = !Q.simpleFloor;
+  if (typeof applyArenaQuality === 'function') {
+    applyArenaQuality();
+  } else if (typeof dust !== 'undefined') {
+    dust.visible = !Q.simpleFloor;
   }
   resize();
 }
@@ -325,11 +358,28 @@ function leaveOnline() {
   NET.mode = 'solo'; NET.running = false; NET.roster = []; NET.code = null; NET.hostId = null; NET.myId = 'me';
   lvlWait.clear(); fxq = [];
 }
-function sendRoster() { if (typeof Net !== 'undefined') Net.send({ t: 'roster', list: NET.roster, running: NET.running, diff: currentDifficulty }); }
+function sendRoster() {
+  if (typeof Net !== 'undefined') {
+    Net.send({
+      t: 'roster',
+      list: NET.roster,
+      running: NET.running,
+      diff: currentDifficulty,
+      theme: typeof currentThemeIdx !== 'undefined' ? currentThemeIdx : 0
+    });
+  }
+}
 function hostStart() {
   NET.running = true;
-  if (typeof Net !== 'undefined') Net.send({ t: 'start', list: NET.roster, diff: currentDifficulty });
   newRun(NET.roster);
+  if (typeof Net !== 'undefined') {
+    Net.send({
+      t: 'start',
+      list: NET.roster,
+      diff: currentDifficulty,
+      theme: typeof currentThemeIdx !== 'undefined' ? currentThemeIdx : 0
+    });
+  }
   beginPlay();
 }
 function syncRoster(list) {
@@ -411,6 +461,7 @@ if (typeof Net !== 'undefined') {
         if (NET.mode !== 'guest') break;
         NET.roster = m.list;
         if (m.diff) { currentDifficulty = m.diff; updateDifficultyUI(); }
+        if (m.theme !== undefined && typeof applyArenaTheme === 'function') applyArenaTheme(m.theme, false);
         updateLobby();
         if (m.running && state === 'lobby') { newRun(m.list); beginPlay(); }
         else if (m.running && state !== 'over') syncRoster(m.list);
@@ -419,6 +470,7 @@ if (typeof Net !== 'undefined') {
         if (NET.mode !== 'guest') break;
         NET.roster = m.list;
         if (m.diff) { currentDifficulty = m.diff; updateDifficultyUI(); }
+        if (m.theme !== undefined && typeof applyArenaTheme === 'function') applyArenaTheme(m.theme, false);
         newRun(m.list); beginPlay(); break;
       case 'diff':
         if (NET.mode === 'guest') {
@@ -748,3 +800,39 @@ if (lobDiffBtn) {
   });
 }
 updateDifficultyUI();
+
+/* ---------- Bộ Chọn 5 Bối Cảnh Đấu Trường Touhou (Arena Theme Picker) ---------- */
+function updateArenaPickerUI() {
+  const btns = document.querySelectorAll('.arena-btn');
+  btns.forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.arena === selectedArenaMode);
+  });
+  const desc = $('arenaDesc');
+  if (desc && typeof getCurrentTheme === 'function') {
+    const th = getCurrentTheme();
+    if (selectedArenaMode === 'random') {
+      desc.textContent = `🎲 Ngẫu nhiên 5 bối cảnh (đang xem: ${th.icon} ${th.name})`;
+    } else {
+      desc.textContent = `${th.icon} ${th.name.toUpperCase()}: ${th.sub}`;
+    }
+  }
+}
+
+document.querySelectorAll('.arena-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const mode = btn.dataset.arena;
+    if (!mode) return;
+    selectedArenaMode = mode;
+    try { localStorage.setItem('rechoice-arena-mode', mode); } catch (e) {}
+    if (typeof applyArenaTheme === 'function') {
+      if (mode === 'random' && typeof pickRandomArenaTheme === 'function') {
+        applyArenaTheme(pickRandomArenaTheme(true), false);
+      } else {
+        applyArenaTheme(mode, false);
+      }
+    }
+    updateArenaPickerUI();
+    if (typeof sfx !== 'undefined' && sfx.click) sfx.click();
+  });
+});
+updateArenaPickerUI();

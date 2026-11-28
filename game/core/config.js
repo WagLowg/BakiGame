@@ -268,55 +268,95 @@ const isIGPU = GPU_INFO.isIGPU;
 const defaultQuality = isIGPU ? 'low' : (coarse ? 'mid' : 'high');
 
 const SET = Object.assign(
-  { music: 60, sfx: 80, quality: defaultQuality, shake: 1, nums: 1 },
+  { music: 60, sfx: 80, quality: defaultQuality, shake: 1, nums: 1, rumble: 1, aimAssist: 1 },
   (() => { try { return JSON.parse(lsGet(KEY.set) || '{}'); } catch (e) { return {}; } })()
 );
 const saveSet = () => lsSet(KEY.set, JSON.stringify(SET));
 
 const QUAL = {
   potato: {
-    pr: 0.85,
+    label: 'Siêu mượt: 0.75x phân giải · Tắt bóng, Bump, chi tiết phụ & hậu kỳ',
+    pr: 0.75,
     bloom: false,
+    bloomStrength: 0,
     post: false,
     pMul: 0.3,
     trail: false,
     debris: 0.2,
-    pMax: 1000,
+    pMax: 900,
     simpleFloor: true,
-    edgeLines: false
+    edgeLines: false,
+    pbrLevel: 0,      // 0: màu nền tối ưu, 1: Color Map, 2: +Bump, 3: +Roughness + Anisotropy
+    shadows: false,
+    detailLevel: 0,   // 0: kiến trúc chính, 1: +đèn/đá, 2: +chi tiết nhỏ, 3: +toàn bộ chi tiết
+    zoneFx: false,    // Tắt sương mù tầng, cực quang, dơi, tia sáng
+    dustRatio: 0.0,   // Tắt hạt thời tiết
+    rimLight: false,
+    plight: false
   },
   low: {
+    label: 'Thấp: 1.0x phân giải · Vân đá/băng cơ bản · Hạt thời tiết 35% · Tắt bóng & Bloom',
     pr: 1.0,
     bloom: false,
+    bloomStrength: 0,
     post: false,
-    pMul: 0.45,
+    pMul: 0.5,
     trail: false,
-    debris: 0.35,
-    pMax: 1500,
+    debris: 0.4,
+    pMax: 1600,
     simpleFloor: true,
-    edgeLines: false
+    edgeLines: false,
+    pbrLevel: 1,
+    shadows: false,
+    detailLevel: 1,
+    zoneFx: false,
+    dustRatio: 0.35,
+    rimLight: false,
+    plight: true
   },
   mid: {
+    label: 'Vừa: 1.25x phân giải · Nổi khối Bump 3D · Chi tiết map & hiệu ứng khu vực · Bloom nhẹ',
     pr: Math.min(1.25, typeof devicePixelRatio !== 'undefined' ? devicePixelRatio : 1),
     bloom: true,
+    bloomStrength: 0.28,
+    bloomRadius: 0.32,
+    bloomThreshold: 0.82,
     post: true,
-    pMul: 0.75,
+    pMul: 0.78,
     trail: true,
-    debris: 0.65,
-    pMax: 3000,
+    debris: 0.7,
+    pMax: 3200,
     simpleFloor: false,
-    edgeLines: true
+    edgeLines: true,
+    pbrLevel: 2,
+    shadows: false,
+    detailLevel: 2,
+    zoneFx: true,
+    dustRatio: 0.7,
+    rimLight: true,
+    plight: true
   },
   high: {
-    pr: Math.min(1.75, typeof devicePixelRatio !== 'undefined' ? devicePixelRatio : 1),
+    label: 'Cao: Full PBR + Phản xạ + Đổ bóng 3D thật · Đầy đủ chi tiết nhỏ, hiệu ứng khu vực & Bloom cân bằng',
+    pr: Math.min(2.0, typeof devicePixelRatio !== 'undefined' ? devicePixelRatio : 1),
     bloom: true,
+    bloomStrength: 0.42,
+    bloomRadius: 0.38,
+    bloomThreshold: 0.76,
     post: true,
     pMul: 1.0,
     trail: true,
     debris: 1.0,
     pMax: 5000,
     simpleFloor: false,
-    edgeLines: true
+    edgeLines: true,
+    pbrLevel: 3,
+    shadows: true,
+    detailLevel: 3,
+    zoneFx: true,
+    dustRatio: 1.0,
+    rimLight: true,
+    plight: true
   }
 };
 let Q = QUAL[SET.quality] || QUAL.low;

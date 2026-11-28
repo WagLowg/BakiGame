@@ -17,6 +17,13 @@ class InputManager {
   }
 
   getAimPoint(shipPos) {
+    if (typeof GamepadCtrl !== 'undefined' && GamepadCtrl.active) {
+      const ga = GamepadCtrl.getAim();
+      if (ga.active) {
+        return { x: shipPos.x + ga.x * 7, z: shipPos.z + ga.z * 7 };
+      }
+      return null;
+    }
     if (isTouch) {
       const t = sticks.R;
       if (t.id !== null && Math.hypot(t.x, t.y) > 0.2) {
@@ -35,6 +42,9 @@ class InputManager {
 
   isFiring() {
     if (ovl) return false;
+    if (typeof GamepadCtrl !== 'undefined' && GamepadCtrl.active) {
+      return autoFire || GamepadCtrl.isFiring();
+    }
     if (isTouch) {
       const t = sticks.R;
       return t.id !== null && Math.hypot(t.x, t.y) > 0.2;

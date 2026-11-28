@@ -59,6 +59,17 @@ function startWave(n) {
     else if (typeof q === 'function') q(['rs', s.id, r2(x), r2(z)]);
   }
 
+  // Chuyển sang bối cảnh Touhou ngẫu nhiên mới sau mỗi chặng Boss (Đợt 11, 21, 31...)
+  let stageChanged = false;
+  if (n > 1 && n % 10 === 1 && isHost() && typeof pickRandomArenaTheme === 'function' && typeof applyArenaTheme === 'function') {
+    if (typeof selectedArenaMode === 'undefined' || selectedArenaMode === 'random') {
+      const nextTh = pickRandomArenaTheme(true);
+      applyArenaTheme(nextTh, false);
+      if (typeof q === 'function') q(['th', nextTh]);
+      stageChanged = true;
+    }
+  }
+
   if (special) {
     const idx = ((n / 10) - 1) % 10;
     G.bossQueue = idx;
@@ -71,6 +82,13 @@ function startWave(n) {
     banner('CẢNH BÁO', 'Lõi Hư Không đang thức dậy');
     snd('big');
   } else {
-    banner('ĐỢT ' + n, n === 1 ? 'Sống sót. Lên cấp. Lặp lại.' : `${G.toSpawn} mục tiêu đang tới`);
+    const th = typeof getCurrentTheme === 'function' ? getCurrentTheme() : null;
+    if (n === 1 && th) {
+      banner(`ĐỢT 1 · ${th.name.toUpperCase()}`, th.sub);
+    } else if (stageChanged && th) {
+      banner(`ĐỢT ${n} · ${th.name.toUpperCase()}`, `Bối cảnh mới: ${th.sub}`);
+    } else {
+      banner('ĐỢT ' + n, n === 1 ? 'Sống sót. Lên cấp. Lặp lại.' : `${G.toSpawn} mục tiêu đang tới`);
+    }
   }
 }

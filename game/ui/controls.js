@@ -15,6 +15,11 @@ function moveInput() {
   let x = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
   let z = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0);
   if (sticks.L.id !== null) { x += sticks.L.x; z += sticks.L.y; }
+  if (typeof GamepadCtrl !== 'undefined' && GamepadCtrl.connected) {
+    const gm = GamepadCtrl.getMove();
+    x += gm.x;
+    z += gm.z;
+  }
   const l = Math.hypot(x, z);
   if (l > 1) { x /= l; z /= l; }
   return { x, z };
@@ -36,7 +41,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyQ' || e.code === 'KeyE') { e.preventDefault(); useUltimate(); }
   if (e.code === 'KeyF' && state === 'play' && !ovl) {
     autoFire = !autoFire;
-    rawBanner(autoFire ? 'TỰ BẮN: BẬT' : 'TỰ BẮN: TẮT', '');
+    rawBanner(autoFire ? 'TỰ BẮN: BẬT' : 'TỰ BẮN: TẮT', 'Phím F trên bàn phím');
   }
   if (e.code === 'KeyM') toggleMute();
   if (e.code === 'KeyN' && ['play', 'levelup', 'menu'].includes(state)) {

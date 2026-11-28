@@ -63,6 +63,7 @@ function openLevel() {
   if (me) {
     rawEmit(me.pos.x, 0.8, me.pos.z, 0x2fe0d0, 40, 10, 0.8, 1, 0.5);
     rawGlow(me.pos.x, 1, me.pos.z, 0x2fe0d0, 6, 0.4);
+    if (typeof gpRumble === 'function') gpRumble(95, 0.32, 0.15, 2);
   }
 }
 

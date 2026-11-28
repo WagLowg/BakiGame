@@ -13,6 +13,14 @@ const renderer = new THREE.WebGLRenderer({
   precision: (typeof isIGPU !== 'undefined' && isIGPU) ? 'mediump' : 'highp'
 });
 renderer.setPixelRatio(Math.min(typeof devicePixelRatio !== 'undefined' ? devicePixelRatio : 1, Q.pr));
+if (typeof THREE.ACESFilmicToneMapping !== 'undefined') {
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 0.95;
+}
+if (renderer.shadowMap) {
+  renderer.shadowMap.enabled = !!(Q && Q.shadows);
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+}
 
 const scene = new THREE.Scene();
 const BG = 0x07030f;
@@ -20,14 +28,27 @@ scene.background = new THREE.Color(BG);
 scene.fog = new THREE.FogExp2(BG, 0.0105);
 
 const cam = new THREE.PerspectiveCamera(50, 1, 0.1, 400);
-scene.add(new THREE.HemisphereLight(0xc4b0ff, 0x1a0830, 0.85));
+const hemiLight = new THREE.HemisphereLight(0xc4b0ff, 0x1a0830, 0.55);
+scene.add(hemiLight);
 
-const sun = new THREE.DirectionalLight(0xffe2c8, 0.75);
-sun.position.set(8, 18, 6);
+const sun = new THREE.DirectionalLight(0xffe2c8, 0.78);
+sun.position.set(16, 28, 14);
+sun.castShadow = !!(Q && Q.shadows);
+if (sun.shadow) {
+  sun.shadow.mapSize.set(1024, 1024);
+  sun.shadow.camera.left = -44;
+  sun.shadow.camera.right = 44;
+  sun.shadow.camera.top = 44;
+  sun.shadow.camera.bottom = -44;
+  sun.shadow.camera.near = 6;
+  sun.shadow.camera.far = 115;
+  sun.shadow.bias = -0.0012;
+}
 scene.add(sun);
 
-const rim = new THREE.DirectionalLight(0x6fd8ff, 0.45);
-rim.position.set(-10, 8, -12);
+const rim = new THREE.DirectionalLight(0x6fd8ff, 0.35);
+rim.position.set(-18, 12, -20);
+rim.visible = !!(Q && Q.rimLight !== false);
 scene.add(rim);
 
 let composer = null, bloomPass = null, postPass = null;
@@ -53,7 +74,7 @@ try {
   if (THREE.EffectComposer && THREE.UnrealBloomPass && THREE.RenderPass) {
     composer = new THREE.EffectComposer(renderer);
     composer.addPass(new THREE.RenderPass(scene, cam));
-    bloomPass = new THREE.UnrealBloomPass(new THREE.Vector2(512, 512), 0.85, 0.5, 0.32);
+    bloomPass = new THREE.UnrealBloomPass(new THREE.Vector2(512, 512), 0.42, 0.38, 0.78);
     composer.addPass(bloomPass);
     if (THREE.ShaderPass) {
       postPass = new THREE.ShaderPass(POST);

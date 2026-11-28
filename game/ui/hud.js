@@ -13,6 +13,11 @@ function hud() {
   if ($('score').textContent !== sc) $('score').textContent = sc;
   $('wave').textContent = G.wave;
   $('lv').textContent = G.level;
+  const stBadge = $('stageBadge');
+  if (stBadge && typeof getCurrentTheme === 'function') {
+    const bTxt = getCurrentTheme().badge;
+    if (stBadge.textContent !== bTxt) stBadge.textContent = bTxt;
+  }
   $('hpFill').style.width = Math.max(0, me.S.hp / me.S.maxHp * 100) + '%';
   $('hpTxt').textContent = Math.max(0, Math.ceil(me.S.hp)) + ' / ' + me.S.maxHp;
   $('xpFill').style.width = Math.min(100, G.xp / G.xpNext * 100) + '%';
@@ -44,8 +49,13 @@ function hud() {
         ultBtn.classList.toggle('ready', isReady);
         ultBtn.textContent = onCd ? `${Math.ceil(me.ultCooldown)}s` : (isReady ? 'ULTI' : `${Math.floor(pct)}%`);
       }
+      const ultKey = typeof getUltKeyHint === 'function'
+        ? getUltKeyHint()
+        : ((typeof GamepadCtrl !== 'undefined' && GamepadCtrl.active) ? '[RB/Y]' : (isTouch ? '[ULTI]' : '[Q/E]'));
+      const ultLabel = $('ultLabel');
+      if (ultLabel) ultLabel.textContent = `Chiêu cuối ${ultKey}`;
       if (ultTxt) {
-        ultTxt.textContent = onCd ? `HỒI CHIÊU: ${me.ultCooldown.toFixed(1)}s` : (isReady ? 'ULTI SẴN SÀNG [Q/E]' : `ULT ${Math.floor(pct)}%`);
+        ultTxt.textContent = onCd ? `HỒI CHIÊU: ${me.ultCooldown.toFixed(1)}s` : (isReady ? `ULTI SẴN SÀNG ${ultKey}` : `ULT ${Math.floor(pct)}%`);
       }
     }
   }
@@ -104,6 +114,9 @@ function shipsVisual(rdt, live) {
   for (const s of ships.values()) {
     const sp = rdt > 0 ? Math.hypot(s.pos.x - s.lx, s.pos.z - s.lz) / rdt : 0;
     s.lx = s.pos.x; s.lz = s.pos.z;
+    if (s.local && typeof updateShipEngine === 'function') {
+      updateShipEngine(sp, s.dashT > 0, s.ultActive > 0, live && state === 'play' && !s.dead && !s.downed && !ovl);
+    }
     const show = !s.dead && (live || state === 'menu' || state === 'lobby');
     if (live && !s.dead && rdt > 0) {
       if (sp > 20) rawEmit(s.pos.x, 0.6, s.pos.z, 0x9cf7ff, 3, 1.5, 0.3, 0.2, 0.4, 0);
