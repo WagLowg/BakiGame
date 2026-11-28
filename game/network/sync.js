@@ -134,6 +134,7 @@ function applyFx(ev) {
     case 'W': rawShock(ev[1], ev[2], ev[3], ev[4], ev[5]); break;
     case 'mk': rawMark(ev[1], ev[2]); break;
     case 'to': if (ev[1] === NET.myId) rawToast(ev[2]); break;
+    case 'th': if (typeof applyArenaTheme === 'function') applyArenaTheme(ev[1], false); break;
     case 'V': victoryFx(); break;
     case 'pb': {
       if (ev[2] === NET.myId) break;
@@ -149,7 +150,11 @@ function applyFx(ev) {
     case 'eb': {
       const b = EB.get(); b.id = ev[1]; b.m.position.set(ev[2], 0.8, ev[3]); b.v.set(ev[4], 0, ev[5]);
       b.life = 6; b.m.rotation.y = Math.atan2(ev[4], ev[5]);
-      const sz = ev[6] || 1; b.core.scale.set(1.3 * sz, 1.3 * sz, 2.2 * sz); b.gl.scale.setScalar(2.1 * sz);
+      const sz = ev[6] || 1;
+      const kd = (typeof EB_KINDS !== 'undefined' && ev[7] !== undefined) ? (EB_KINDS[ev[7]] || 'orb') : 'orb';
+      const col = ev[8] !== undefined ? ev[8] : 0xff3fa4;
+      if (typeof b.setStyle === 'function') b.setStyle(kd, col, sz);
+      else { b.core.scale.set(1.3 * sz, 1.3 * sz, 2.2 * sz); b.gl.scale.setScalar(1.7 * sz); }
       netEB.set(b.id, b); break;
     }
     case 'ef': { const b = netEB.get(ev[1]); if (b) { EB.free(b); netEB.delete(ev[1]); } break; }
@@ -166,7 +171,7 @@ function applyFx(ev) {
         s.ultActive = 5.0;
         s.ultCooldown = 8.0;
       }
-      if (sfx.ult) sfx.ult();
+      if (sfx.ult) sfx.ult(cls);
       rawScreenFlash(0.45);
       if (typeof G !== 'undefined' && G) G.shake = 1.8;
       caFx = Math.max(caFx, 1.4);

@@ -57,6 +57,10 @@ function newRun(list) {
   };
 
   if (isHost()) {
+    // Random bối cảnh đấu trường Touhou mỗi lần vào trận (hoặc theo bối cảnh đã chọn)
+    if (typeof pickRandomArenaTheme === 'function' && typeof applyArenaTheme === 'function') {
+      applyArenaTheme(pickRandomArenaTheme(true), false);
+    }
     let w = 1;
     if (PRACTICE > 1) {
       G.practice = true; w = PRACTICE;
@@ -106,8 +110,69 @@ function controlLocal(dt) {
   const pl = Math.hypot(pp.x, pp.z);
   if (pl > RA - 0.8) { pp.x *= (RA - 0.8) / pl; pp.z *= (RA - 0.8) / pl; }
 
-  let firing = (autoFire || mouse.down) && !ovl;
-  if (isTouch) {
+  const gpActive = typeof GamepadCtrl !== 'undefined' && GamepadCtrl.active;
+  let firing = (autoFire || mouse.down || (gpActive && GamepadCtrl.isFiring())) && !ovl;
+
+  if (gpActive) {
+    const ga = GamepadCtrl.getAim();
+    const assistOn = typeof SET === 'undefined' || SET.aimAssist !== 0;
+
+    if (ga.active) {
+      let ax = ga.x, az = ga.z;
+      const al = Math.hypot(ax, az) || 1;
+      ax /= al; az /= al;
+
+      // Hỗ trợ ngắm nhẹ (Magnetic Aim Assist trong góc nón ±14°) khi dùng cần phải
+      if (assistOn) {
+        let bestDot = Math.cos(0.245); // ~14 độ
+        let bestVec = null;
+        for (const e of enemyList()) {
+          if (e.dead || (e.spawn && e.spawn > 0) || (e.t && e.t.ghost)) continue;
+          const ex = (e.m ? e.m.position.x : e.pos.x) - pp.x;
+          const ez = (e.m ? e.m.position.z : e.pos.z) - pp.z;
+          const d = Math.hypot(ex, ez);
+          if (d < 0.5 || d > 28) continue;
+          const dot = (ex * ax + ez * az) / d;
+          if (dot > bestDot) {
+            bestDot = dot;
+            bestVec = { x: ex / d, z: ez / d };
+          }
+        }
+        if (bestVec) {
+          ax = ax * 0.45 + bestVec.x * 0.55;
+          az = az * 0.45 + bestVec.z * 0.55;
+        }
+      }
+      s.aim.set(ax, 0, az).normalize();
+    } else if (assistOn && firing) {
+      // Nếu đang giữ cò RT / Tự bắn mà thả cần phải: tự khóa nhẹ mục tiêu gần nhất
+      let nearestDist = 24;
+      let targetPos = null;
+      for (const e of enemyList()) {
+        if (e.dead || (e.spawn && e.spawn > 0) || (e.t && e.t.ghost)) continue;
+        const ex = e.m ? e.m.position.x : e.pos.x;
+        const ez = e.m ? e.m.position.z : e.pos.z;
+        const d = Math.hypot(ex - pp.x, ez - pp.z);
+        if (d < nearestDist) {
+          nearestDist = d;
+          targetPos = { x: ex, z: ez };
+        }
+      }
+      if (targetPos) {
+        s.aim.set(targetPos.x - pp.x, 0, targetPos.z - pp.z).normalize();
+      } else if ((tAll - GamepadCtrl.lastRsTime > 0.55) && (mv.x || mv.z)) {
+        s.aim.set(mv.x, 0, mv.z).normalize();
+      }
+    } else if ((tAll - GamepadCtrl.lastRsTime > 0.55) && (mv.x || mv.z)) {
+      s.aim.set(mv.x, 0, mv.z).normalize();
+    }
+
+    let rx = pp.x + s.aim.x * 7;
+    let rz = pp.z + s.aim.z * 7;
+    const rl = Math.hypot(rx, rz);
+    if (rl > RA - 0.6) { rx *= (RA - 0.6) / rl; rz *= (RA - 0.6) / rl; }
+    reticle.position.set(rx, 0.05, rz);
+  } else if (isTouch) {
     const t = sticks.R;
     if (t.id !== null && Math.hypot(t.x, t.y) > 0.2) {
       s.aim.set(t.x, 0, t.y).normalize();
@@ -302,7 +367,7 @@ function update(dt) {
           const fx = Math.sin(e.face), fz = Math.cos(e.face);
           if (-dx * fx - dz * fz > 0) {
             PB.free(b); q(['pf', b.id]); const bp = b.m.position;
-            fireE(bp.x, bp.z, Math.atan2(owner.pos.x - bp.x, owner.pos.z - bp.z), 15, 0.9);
+            fireE(bp.x, bp.z, Math.atan2(owner.pos.x - bp.x, owner.pos.z - bp.z), 15, 0.95, 'crystal', 0xd8f4ff);
             rawBlockFx(bp.x, 1.2, bp.z); q(['bl', r2(bp.x), 1.2, r2(bp.z)]); break;
           }
         }
@@ -320,6 +385,7 @@ function update(dt) {
   for (const b of EB.items) {
     if (!b.on) continue;
     b.life -= dt; b.m.position.addScaledVector(b.v, dt);
+    if (b.spin && b.activeShape) b.activeShape.rotation.y += dt * b.spin;
     const p = b.m.position;
     if (b.life <= 0 || Math.hypot(p.x, p.z) > RA + 4) { EB.free(b); continue; }
     if (state !== 'play') continue;
@@ -558,6 +624,7 @@ function guestUpdate(dt) {
   for (const b of EB.items) {
     if (!b.on) continue;
     b.life -= dt; b.m.position.addScaledVector(b.v, dt);
+    if (b.spin && b.activeShape) b.activeShape.rotation.y += dt * b.spin;
     if (b.life <= 0) { EB.free(b); netEB.delete(b.id); }
   }
   for (const e of netEn.values()) {
@@ -575,6 +642,7 @@ function guestUpdate(dt) {
 let engine = null;
 
 function initGame() {
+  if (typeof applyQuality === 'function') applyQuality();
   resize();
   menuShip();
   showBest();

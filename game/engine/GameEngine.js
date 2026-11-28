@@ -15,6 +15,7 @@ class GameEngine {
   init() {
     this.cameraCtrl = new CameraController(cam);
     this.input = new InputManager();
+    if (typeof GamepadCtrl !== 'undefined') GamepadCtrl.init();
 
     window.addEventListener('resize', () => this.onResize());
     this.onResize();
@@ -108,6 +109,7 @@ class GameEngine {
 
     const rdt = Math.min(this.clock.getDelta(), 0.05);
     tAll += rdt;
+    if (typeof GamepadCtrl !== 'undefined') GamepadCtrl.update(rdt);
     let dt = 0;
     const live = ['play', 'levelup', 'dying', 'pause'].includes(state);
 
@@ -152,16 +154,19 @@ class GameEngine {
 
     for (const b of PB.items) if (b.on) b.gl.material.opacity = 0.45 + 0.15 * Math.sin(tAll * 30 + b.id);
 
-    // Cập nhật Sân đấu & Tường năng lượng
-    floorMat.uniforms.uT.value = tAll;
-    floorMat.uniforms.uR.value = RA;
-    wallMat.uniforms.uT.value = tAll;
-    dustMat.uniforms.uT.value = tAll;
-    wall.scale.set(RA / R, 1, RA / R);
-
+    // Cập nhật Sân đấu 5 Bối Cảnh Touhou & Tường năng lượng
     const bossOn = G && G.bossR > 0 ? 1 : 0;
-    floorMat.uniforms.uBoss.value += (bossOn - floorMat.uniforms.uBoss.value) * Math.min(1, rdt * 2);
-    wallMat.uniforms.uC.value.setHex(bossOn ? 0xff2a5a : 0xff3f8f);
+    if (typeof updateArena === 'function') {
+      updateArena(rdt, tAll, bossOn);
+    } else {
+      floorMat.uniforms.uT.value = tAll;
+      floorMat.uniforms.uR.value = RA;
+      wallMat.uniforms.uT.value = tAll;
+      dustMat.uniforms.uT.value = tAll;
+      wall.scale.set(RA / R, 1, RA / R);
+      floorMat.uniforms.uBoss.value += (bossOn - floorMat.uniforms.uBoss.value) * Math.min(1, rdt * 2);
+      wallMat.uniforms.uC.value.setHex(bossOn ? 0xff2a5a : 0xff3f8f);
+    }
 
     let pi = 0;
     for (const s of ships.values()) {
@@ -169,18 +174,8 @@ class GameEngine {
     }
     for (; pi < 4; pi++) floorMat.uniforms.uPl.value[pi].set(999, 999);
 
-    if (Q && !Q.simpleFloor) {
-      for (const s of shards) {
-        s.m.rotation.y += rdt * s.s;
-        s.m.rotation.x += rdt * s.s * 0.6;
-        s.m.position.y = s.y + Math.sin(tAll * 0.6 + s.ph) * 0.6;
-      }
-    }
-    for (const p of pillars) {
-      p.cap.scale.setScalar(1.2 + 0.8 * Math.max(0, Math.sin(tAll * 2 + p.ph)));
-    }
-
-    reticle.visible = !!me && !me.dead && !isTouch && (state === 'play' || state === 'levelup' || state === 'pause');
+    const gpReticle = typeof GamepadCtrl !== 'undefined' && GamepadCtrl.active;
+    reticle.visible = !!me && !me.dead && (!isTouch || gpReticle) && (state === 'play' || state === 'levelup' || state === 'pause');
     reticle.rotation.y += rdt * 1.5;
     if (me) plight.position.set(me.pos.x, 2.2, me.pos.z);
 

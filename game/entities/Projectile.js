@@ -43,10 +43,44 @@ class PlayerBullet extends Projectile {
 }
 
 class EnemyBullet extends Projectile {
-  constructor(group, core, gl) {
+  constructor(group, core, gl, shapes, outerMats) {
     super(group);
     this.core = core;
     this.gl = gl;
+    this.shapes = shapes || null;
+    this.outerMats = outerMats || [];
+    this.activeShape = null;
+    this.spin = 0;
+    this.kind = 'orb';
     this.r = 0.32;
+  }
+
+  setStyle(kind, col, size = 1) {
+    this.kind = kind || 'orb';
+    if (this.shapes) {
+      for (const k in this.shapes) this.shapes[k].visible = (k === this.kind);
+      this.activeShape = this.shapes[this.kind] || this.shapes.orb;
+      if (this.activeShape) {
+        this.activeShape.scale.setScalar(size);
+        this.activeShape.rotation.set(0, 0, 0);
+      }
+    }
+    if (col !== undefined && col !== null) {
+      for (let i = 0; i < this.outerMats.length; i++) {
+        this.outerMats[i].color.setHex(col);
+      }
+      if (this.gl && this.gl.material && this.gl.material.color) {
+        this.gl.material.color.setHex(col);
+      }
+    }
+    this.spin = (this.kind === 'star') ? 7.5 : (this.kind === 'ring') ? 4.2 : (this.kind === 'talisman') ? 2.5 : 0;
+    this.r = (this.kind === 'ring' ? 0.38 : this.kind === 'needle' ? 0.28 : 0.32) * size;
+    if (this.core) {
+      this.core.visible = !this.shapes;
+      this.core.scale.set(1.2 * size, 1.2 * size, 1.8 * size);
+    }
+    if (this.gl) {
+      this.gl.scale.setScalar((this.kind === 'ring' ? 2.2 : 1.65) * size);
+    }
   }
 }

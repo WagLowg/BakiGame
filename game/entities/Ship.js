@@ -193,7 +193,7 @@ class Ship extends Entity {
     if (this.local) {
       rawEmit(px + this.aim.x * 1.1, 0.65, pz + this.aim.z * 1.1, 0xffd28a, 3, 3, 0.15, 0.2, 0.35);
       rawGlow(px + this.aim.x * 1.1, 0.65, pz + this.aim.z * 1.1, this.colorHex, 1.4, 0.06);
-      sfx.shoot();
+      sfx.shoot(this.shipClass);
     }
     this.recoil = 1;
   }
@@ -225,7 +225,12 @@ class Ship extends Entity {
     this.ult = Math.min(this.maxUlt, this.ult + amount);
     if (this.ult >= this.maxUlt && this.local) {
       sfx.ultReady();
-      rawToast('CHIÊU CUỐI ĐÃ SẴN SÀNG! [Q/E]');
+      const usingGp = typeof GamepadCtrl !== 'undefined' && GamepadCtrl.active;
+      const keyHint = typeof getUltKeyHint === 'function'
+        ? getUltKeyHint()
+        : (usingGp ? '[RB/Y]' : (typeof isTouch !== 'undefined' && isTouch ? '[ULTI]' : '[Q/E]'));
+      rawToast(`${usingGp ? '🎮 ' : ''}CHIÊU CUỐI ĐÃ SẴN SÀNG! ${keyHint}`);
+      if (usingGp && typeof gpRumble === 'function') gpRumble(110, 0.4, 0.2, 2);
     }
   }
 
@@ -247,7 +252,8 @@ class Ship extends Entity {
     this.ultCooldown = this.ultDuration + 3.0;
     this.ultTimer = 0.05;
     this.inv = this.ultDuration;
-    if (sfx.ult) sfx.ult();
+    if (sfx.ult) sfx.ult(this.shipClass);
+    if (this.local && typeof gpRumble === 'function') gpRumble(420, 0.85, 1.0, 5);
     rawScreenFlash(0.45);
     G.shake = 1.8;
     caFx = Math.max(caFx, 1.4);

@@ -388,6 +388,7 @@ function rawIntro(idx) {
   el.classList.add('go');
   sfx.boss();
   rawScreenFlash(0.35);
+  if (typeof gpRumble === 'function') gpRumble(350, 0.45, 0.7, 3);
 }
 function shake(v) {
   if (G) G.shake = Math.max(G.shake, v);
@@ -398,6 +399,7 @@ function flashHurt() {
   shake(0.6);
   hurtFx = 1;
   sfx.hurt();
+  if (typeof gpRumble === 'function') gpRumble(220, 0.6, 0.85, 4);
 }
 function rawSpawnFx(x, z, col, big) {
   rawRing(x, z, col, big ? 7 : 2.4, big ? 0.9 : 0.45);
