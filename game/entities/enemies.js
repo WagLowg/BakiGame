@@ -45,6 +45,84 @@ const BOSSES = [
   { key: 'ultimate', name: 'LÕI HƯ KHÔNG TỐI THƯỢNG',sub: 'Trận chiến cuối cùng' }
 ];
 
+// 5 Hình thái Thần Chủ Tối Thượng tương ứng 5 Thế giới Đấu Trường (cả Ngoại hình 3D, Màu sắc, Tên & Đạn đặc trưng!)
+const ULTIMATE_BIOME_FORMS = [
+  {
+    style: 0,
+    name: 'LÕI KẾT GIỚI HAKUREI',
+    sub: 'Thần Lực Âm Dương · Bùa Chú Hoàng Hôn',
+    bodyCol: 0xb81d38, bodyEm: 0x5c0a1c, trimCol: 0xffe28a, trimEm: 0xa66b18,
+    accentCol: 0xff2b8a, ringCol: 0xffb85c, auraCol: 0xff4278,
+    phaseCols: [0xff2b8a, 0xffd24d, 0xff1e42],
+    burstKinds: [['talisman', 'orb'], ['talisman', 'orb', 'ring'], ['talisman', 'star', 'ring']],
+    burstCols: [0xff2b8a, 0xffd24d, 0xfff0f6, 0xff6b42],
+    twinKind: 'talisman', twinCols: [0xff2b8a, 0xffd24d],
+    spiralKinds: ['talisman', 'orb'], spiralCols: [0xff2b8a, 0xffd24d]
+  },
+  {
+    style: 1,
+    name: 'LÕI HỒNG MA TỐI THƯỢNG',
+    sub: 'Chúa Tể Cánh Dơi · Trăng Máu Vĩnh Hằng',
+    bodyCol: 0x2a0812, bodyEm: 0x5c081c, trimCol: 0xffc852, trimEm: 0x8f520c,
+    accentCol: 0xffcf33, ringCol: 0xff294d, auraCol: 0xe61e4a,
+    phaseCols: [0xff294d, 0xffcf33, 0xff0033],
+    burstKinds: [['needle', 'gear'], ['needle', 'scythe', 'gear'], ['needle', 'scythe', 'ring']],
+    burstCols: [0xffcf33, 0xff3b5c, 0xffffff, 0xff8c24],
+    twinKind: 'needle', twinCols: [0xffcf33, 0xffffff],
+    spiralKinds: ['needle', 'gear'], spiralCols: [0xffcf33, 0xff3858]
+  },
+  {
+    style: 2,
+    name: 'LÕI BĂNG GIÁ VĨNH HẰNG',
+    sub: 'Nữ Hoàng Cực Quang · Tinh Thể Pha Lê',
+    bodyCol: 0x72c8f5, bodyEm: 0x165a8a, trimCol: 0xe8f9ff, trimEm: 0x45b8f0,
+    accentCol: 0xff3d9e, ringCol: 0x72e6ff, auraCol: 0x45c8ff,
+    phaseCols: [0x45e0ff, 0xff3d9e, 0xd946ef],
+    burstKinds: [['crystal', 'star'], ['crystal', 'orb', 'star'], ['crystal', 'star', 'ring']],
+    burstCols: [0xff3d9e, 0xffe44d, 0xb8f4ff, 0xd946ef],
+    twinKind: 'crystal', twinCols: [0xff3d9e, 0xffe44d],
+    spiralKinds: ['crystal', 'star'], spiralCols: [0xff3d9e, 0xb8f4ff]
+  },
+  {
+    style: 3,
+    name: 'LÕI NGUYỆT TRÚC THẦN CẢNH',
+    sub: 'Đế Quân Trăng Rằm · Hồn Lửa Cửu Vĩ',
+    bodyCol: 0x156e48, bodyEm: 0x0b422a, trimCol: 0xffe27a, trimEm: 0xa67414,
+    accentCol: 0xff9422, ringCol: 0xffe26b, auraCol: 0x35d694,
+    phaseCols: [0x45f0a8, 0xff9422, 0xffe445],
+    burstKinds: [['flame', 'coin'], ['flame', 'orb', 'coin'], ['flame', 'star', 'ring']],
+    burstCols: [0xff9422, 0xffe445, 0xff4f9a, 0xffffff],
+    twinKind: 'flame', twinCols: [0xff9422, 0xffe445],
+    spiralKinds: ['flame', 'coin'], spiralCols: [0xff9422, 0xffe445]
+  },
+  {
+    style: 4,
+    name: 'LÕI HƯ KHÔNG TỐI THƯỢNG',
+    sub: 'Thần Chủ Kết Giới · Khe Nứt Không Gian',
+    bodyCol: 0x2c1248, bodyEm: 0x451068, trimCol: 0xffe088, trimEm: 0x996014,
+    accentCol: 0xffe445, ringCol: 0xd946ef, auraCol: 0xa845ff,
+    phaseCols: [0xd946ef, 0xffe445, 0xff2a7a],
+    burstKinds: [['singularity', 'star'], ['singularity', 'scythe', 'star'], ['singularity', 'scythe', 'ring']],
+    burstCols: [0xffe445, 0xff42b8, 0x5ce6ff, 0xffffff],
+    twinKind: 'scythe', twinCols: [0xffe445, 0x5ce6ff],
+    spiralKinds: ['singularity', 'star'], spiralCols: [0xffe445, 0xff42b8]
+  }
+];
+
+function getUltimateForm() {
+  const th = typeof getCurrentTheme === 'function' ? getCurrentTheme() : null;
+  const idx = (th && th.style !== undefined) ? (th.style % ULTIMATE_BIOME_FORMS.length) : 4;
+  return ULTIMATE_BIOME_FORMS[idx] || ULTIMATE_BIOME_FORMS[4];
+}
+
+function getBossDisplay(idx) {
+  if (idx === 9) {
+    const f = getUltimateForm();
+    return { key: 'ultimate', name: f.name, sub: f.sub };
+  }
+  return BOSSES[idx] || { key: 'boss', name: 'LÕI HƯ KHÔNG', sub: '' };
+}
+
 const NOTE_COLS = [0x6ef0ff, 0xff6bd6, 0xffe066, 0x7dff9a];
 
 const EG = {
@@ -129,50 +207,91 @@ function wingMat(tex, colHex = 0xffffff, opts = {}) {
   }, opts));
 }
 
-/* ---------- Đạn & Tinh thể (Bullets & Gems — 7 Kiểu Đạn Touhou Danmaku 3D) ---------- */
-const bulletGeo = new THREE.SphereGeometry(0.2, 12, 8);
+/* ---------- Đạn & Tinh thể (Bullets & Gems — 7 Kiểu Đạn Touhou Danmaku 3D Nổi Bật Cao) ---------- */
+const bulletGeo = new THREE.SphereGeometry(0.22, 12, 8);
+const bulletShellGeo = new THREE.SphereGeometry(0.30, 12, 8);
 const PB = pool(() => {
   const m = new THREE.Group();
-  const core = new THREE.Mesh(bulletGeo, new THREE.MeshBasicMaterial({ color: 0xfff6dc }));
-  const gl = glow(0xffb547, 1, 0.55, true);
-  m.add(core, gl);
+  const halo = (typeof darkHalo === 'function') ? darkHalo(1.35, 0.72) : null;
+  if (halo) { halo.position.y = -0.14; m.add(halo); }
+  const shell = new THREE.Mesh(bulletShellGeo, new THREE.MeshBasicMaterial({ color: 0xffb547, transparent: true, opacity: 0.78 }));
+  const core = new THREE.Mesh(bulletGeo, new THREE.MeshBasicMaterial({ color: 0xffffff }));
+  shell.renderOrder = 4;
+  core.renderOrder = 5;
+  const gl = glow(0xffb547, 1.4, 0.82, true);
+  gl.renderOrder = 3;
+  m.add(shell, core, gl);
   scene.add(m);
-  return new PlayerBullet(m, core, gl);
+  return new PlayerBullet(m, core, gl, shell, halo);
 });
 
-const EB_KINDS = ['orb', 'needle', 'talisman', 'star', 'crystal', 'flame', 'ring'];
+const EB_KINDS = [
+  'orb', 'needle', 'talisman', 'star', 'crystal', 'flame', 'ring',
+  // 8 Kiểu đạn ĐỘC QUYỀN theo ngoại hình từng Boss!
+  'stinger', 'magma', 'singularity', 'musicnote', 'scythe', 'coin', 'gear', 'missile'
+];
 const EB_GEO = {
-  orbCore: new THREE.SphereGeometry(0.19, 10, 8),
-  orbShell: new THREE.SphereGeometry(0.30, 12, 10),
-  orbRing: new THREE.TorusGeometry(0.32, 0.045, 6, 18),
-  needleCore: new THREE.ConeGeometry(0.11, 0.85, 4),
-  needleShell: new THREE.ConeGeometry(0.18, 1.05, 4),
-  needleTail: new THREE.ConeGeometry(0.13, 0.42, 4),
-  talisOuter: new THREE.BoxGeometry(0.46, 0.07, 0.74),
-  talisInner: new THREE.BoxGeometry(0.26, 0.09, 0.50),
-  starSpikeA: new THREE.OctahedronGeometry(0.28, 0),
-  starCore: new THREE.SphereGeometry(0.15, 8, 6),
-  crysCore: new THREE.ConeGeometry(0.14, 0.75, 6),
-  crysShell: new THREE.OctahedronGeometry(0.26, 0),
-  flameCore: new THREE.SphereGeometry(0.20, 10, 8),
-  flameTail: new THREE.ConeGeometry(0.22, 0.72, 8),
-  ringTorus: new THREE.TorusGeometry(0.38, 0.095, 8, 22),
-  ringCore: new THREE.SphereGeometry(0.17, 10, 8)
+  orbCore: new THREE.SphereGeometry(0.23, 10, 8),
+  orbShell: new THREE.SphereGeometry(0.35, 12, 10),
+  orbRing: new THREE.TorusGeometry(0.38, 0.06, 6, 18),
+  needleCore: new THREE.ConeGeometry(0.14, 0.96, 4),
+  needleShell: new THREE.ConeGeometry(0.22, 1.18, 4),
+  needleTail: new THREE.ConeGeometry(0.16, 0.48, 4),
+  talisOuter: new THREE.BoxGeometry(0.54, 0.09, 0.86),
+  talisInner: new THREE.BoxGeometry(0.32, 0.12, 0.60),
+  starSpikeA: new THREE.OctahedronGeometry(0.34, 0),
+  starCore: new THREE.SphereGeometry(0.20, 8, 6),
+  crysCore: new THREE.ConeGeometry(0.17, 0.86, 6),
+  crysShell: new THREE.OctahedronGeometry(0.31, 0),
+  flameCore: new THREE.SphereGeometry(0.25, 10, 8),
+  flameTail: new THREE.ConeGeometry(0.27, 0.82, 8),
+  ringTorus: new THREE.TorusGeometry(0.44, 0.115, 8, 22),
+  ringCore: new THREE.SphereGeometry(0.22, 10, 8),
+  // Hình khối riêng cho 8 loại đạn đặc trưng của Boss
+  stingerTip: new THREE.ConeGeometry(0.19, 1.05, 6),
+  stingerBand: new THREE.CylinderGeometry(0.17, 0.19, 0.18, 6),
+  stingerHex: new THREE.TorusGeometry(0.30, 0.055, 6, 6),
+  magmaRock: new THREE.DodecahedronGeometry(0.36, 0),
+  magmaCore: new THREE.OctahedronGeometry(0.26, 0),
+  voidCore: new THREE.SphereGeometry(0.26, 12, 10),
+  voidDisk: new THREE.TorusGeometry(0.48, 0.085, 8, 22),
+  voidPhoton: new THREE.TorusGeometry(0.31, 0.038, 6, 18),
+  noteHead: new THREE.SphereGeometry(0.25, 12, 10),
+  noteStem: new THREE.BoxGeometry(0.085, 0.085, 0.72),
+  noteFlag: new THREE.BoxGeometry(0.34, 0.08, 0.14),
+  scytheArc: new THREE.TorusGeometry(0.44, 0.10, 8, 18, Math.PI * 1.15),
+  scytheEdge: new THREE.TorusGeometry(0.47, 0.045, 6, 18, Math.PI * 1.1),
+  coinDisk: new THREE.CylinderGeometry(0.36, 0.36, 0.10, 6),
+  coinRim: new THREE.TorusGeometry(0.37, 0.05, 6, 6),
+  coinCore: new THREE.OctahedronGeometry(0.18, 0),
+  gearRing: new THREE.TorusGeometry(0.34, 0.09, 8, 18),
+  gearTooth: new THREE.BoxGeometry(0.13, 0.11, 0.22),
+  gearHub: new THREE.CylinderGeometry(0.16, 0.16, 0.16, 10),
+  misBody: new THREE.CylinderGeometry(0.16, 0.18, 0.78, 8),
+  misNose: new THREE.ConeGeometry(0.16, 0.42, 8),
+  misFin: new THREE.BoxGeometry(0.48, 0.05, 0.24),
+  misFlame: new THREE.ConeGeometry(0.15, 0.48, 8)
 };
 const ebWhiteMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+const ebDarkMat = new THREE.MeshBasicMaterial({ color: 0x0b0514 });
+const ebCharMat = new THREE.MeshBasicMaterial({ color: 0x261410 });
 
 const EB = pool(() => {
   const m = new THREE.Group();
-  const core = new THREE.Mesh(bulletGeo, new THREE.MeshBasicMaterial({ color: 0xffd6ec }));
+  const halo = (typeof darkHalo === 'function') ? darkHalo(1.72, 0.82) : null;
+  if (halo) { halo.position.y = -0.16; m.add(halo); }
+  const core = new THREE.Mesh(bulletGeo, new THREE.MeshBasicMaterial({ color: 0xffffff }));
   core.visible = false;
-  const gl = glow(0xff3fa4, 1.65, 0.65, true);
+  core.renderOrder = 5;
+  const gl = glow(0xff3fa4, 2.15, 0.88, true);
+  gl.renderOrder = 3;
 
-  // Vật liệu màu ngoài riêng cho mỗi viên đạn để đổi màu tức thì không tốn RAM
+  // Vật liệu màu ngoài đậm sắc nét + vỏ màu độ phủ cao (0.82) kết hợp lõi trắng tinh khiết chuẩn Touhou!
   const solidOuterMat = new THREE.MeshBasicMaterial({ color: 0xff3fa4 });
-  const transOuterMat = new THREE.MeshBasicMaterial({ color: 0xff3fa4, transparent: true, opacity: 0.55 });
+  const transOuterMat = new THREE.MeshBasicMaterial({ color: 0xff3fa4, transparent: true, opacity: 0.82 });
   const outerMats = [solidOuterMat, transOuterMat];
 
-  // 1. Orb (Đạn ngọc Touhou chuẩn: lõi trắng + vỏ màu + vành sáng)
+  // 1. Orb (Đạn ngọc Touhou chuẩn: lõi trắng rực + vỏ màu đậm + vành sáng dày)
   const gOrb = new THREE.Group();
   gOrb.add(new THREE.Mesh(EB_GEO.orbCore, ebWhiteMat));
   gOrb.add(new THREE.Mesh(EB_GEO.orbShell, transOuterMat));
@@ -193,14 +312,14 @@ const EB = pool(() => {
 
   // 4. Star (Đạn sao ma pháp 3D xoay tròn)
   const gStar = new THREE.Group();
-  const st1 = new THREE.Mesh(EB_GEO.starSpikeA, solidOuterMat); st1.scale.set(1.65, 0.35, 0.45);
-  const st2 = new THREE.Mesh(EB_GEO.starSpikeA, solidOuterMat); st2.scale.set(0.45, 0.35, 1.65);
-  const st3 = new THREE.Mesh(EB_GEO.starSpikeA, transOuterMat); st3.scale.set(1.25, 0.35, 1.25); st3.rotation.y = Math.PI / 4;
+  const st1 = new THREE.Mesh(EB_GEO.starSpikeA, solidOuterMat); st1.scale.set(1.65, 0.38, 0.48);
+  const st2 = new THREE.Mesh(EB_GEO.starSpikeA, solidOuterMat); st2.scale.set(0.48, 0.38, 1.65);
+  const st3 = new THREE.Mesh(EB_GEO.starSpikeA, transOuterMat); st3.scale.set(1.25, 0.38, 1.25); st3.rotation.y = Math.PI / 4;
   gStar.add(st1, st2, st3, new THREE.Mesh(EB_GEO.starCore, ebWhiteMat));
 
   // 5. Crystal (Mũi tinh thể băng sắc nhọn)
   const gCrys = new THREE.Group();
-  const c1 = new THREE.Mesh(EB_GEO.crysShell, solidOuterMat); c1.scale.set(0.85, 0.65, 1.9);
+  const c1 = new THREE.Mesh(EB_GEO.crysShell, solidOuterMat); c1.scale.set(0.88, 0.68, 1.92);
   const c2 = new THREE.Mesh(EB_GEO.crysCore, ebWhiteMat); c2.rotation.x = Math.PI / 2; c2.position.z = 0.12;
   gCrys.add(c1, c2);
 
@@ -217,79 +336,313 @@ const EB = pool(() => {
   const rC = new THREE.Mesh(EB_GEO.ringCore, ebWhiteMat);
   gRing.add(rT, rC);
 
-  const shapes = { orb: gOrb, needle: gNeedle, talisman: gTalis, star: gStar, crystal: gCrys, flame: gFlame, ring: gRing };
+  // 8. Stinger — Đạn Ngòi Ong Chúa (mũi gai vàng sọc đen + vòng lục giác tổ ong phát sáng!)
+  const gStinger = new THREE.Group();
+  const stTip = new THREE.Mesh(EB_GEO.stingerTip, solidOuterMat); stTip.rotation.x = Math.PI / 2; stTip.position.z = 0.22;
+  const stCore = new THREE.Mesh(EB_GEO.needleCore, ebWhiteMat); stCore.rotation.x = Math.PI / 2; stCore.position.z = 0.28;
+  const stBand = new THREE.Mesh(EB_GEO.stingerBand, ebDarkMat); stBand.rotation.x = Math.PI / 2; stBand.position.z = -0.14;
+  const stHex = new THREE.Mesh(EB_GEO.stingerHex, solidOuterMat); stHex.position.z = -0.22;
+  gStinger.add(stTip, stCore, stBand, stHex);
+
+  // 9. Magma — Đạn Khối Đá Dung Nham của Cự Thạch (vỏ đá đen rạn nứt + lõi dung nham trắng cam rực!)
+  const gMagma = new THREE.Group();
+  const mgRock = new THREE.Mesh(EB_GEO.magmaRock, ebCharMat);
+  const mgLava = new THREE.Mesh(EB_GEO.magmaRock, transOuterMat); mgLava.scale.setScalar(1.12); mgLava.rotation.set(0.6, 0.8, 0.4);
+  const mgCore = new THREE.Mesh(EB_GEO.magmaCore, ebWhiteMat); mgCore.scale.setScalar(1.15);
+  gMagma.add(mgRock, mgLava, mgCore);
+
+  // 10. Singularity — Đạn Hố Đen Mini (lõi hố đen tuyền + vòng photon trắng + đĩa bồi tụ nghiêng rực sáng!)
+  const gSing = new THREE.Group();
+  const sgCore = new THREE.Mesh(EB_GEO.voidCore, ebDarkMat);
+  const sgPhot = new THREE.Mesh(EB_GEO.voidPhoton, ebWhiteMat); sgPhot.rotation.x = Math.PI / 2 - 0.35;
+  const sgDisk = new THREE.Mesh(EB_GEO.voidDisk, solidOuterMat); sgDisk.rotation.x = Math.PI / 2 - 0.35;
+  gSing.add(sgCore, sgPhot, sgDisk);
+
+  // 11. MusicNote — Đạn Nốt Nhạc 3D (♪) của Nhạc Trưởng (đầu nốt trắng sáng + thân + đuôi cờ nhạc màu rực!)
+  const gNote = new THREE.Group();
+  const ntHeadOut = new THREE.Mesh(EB_GEO.noteHead, solidOuterMat); ntHeadOut.position.set(-0.14, 0, -0.22); ntHeadOut.scale.set(1.22, 0.85, 1.05);
+  const ntHeadIn = new THREE.Mesh(EB_GEO.orbCore, ebWhiteMat); ntHeadIn.position.set(-0.14, 0.04, -0.22); ntHeadIn.scale.setScalar(0.88);
+  const ntStem = new THREE.Mesh(EB_GEO.noteStem, ebWhiteMat); ntStem.position.set(0.08, 0.02, 0.14);
+  const ntFlag = new THREE.Mesh(EB_GEO.noteFlag, solidOuterMat); ntFlag.position.set(0.24, 0.02, 0.38); ntFlag.rotation.y = -0.55;
+  gNote.add(ntHeadOut, ntHeadIn, ntStem, ntFlag);
+
+  // 12. Scythe — Lưỡi Hái Bóng Ma Xoay Tròn (lưỡi trăng khuyết màu rực + mép chém trắng sắc lẹm!)
+  const gScythe = new THREE.Group();
+  const scBlade = new THREE.Mesh(EB_GEO.scytheArc, solidOuterMat); scBlade.rotation.x = Math.PI / 2;
+  const scEdge = new THREE.Mesh(EB_GEO.scytheEdge, ebWhiteMat); scEdge.rotation.x = Math.PI / 2; scEdge.position.y = 0.03;
+  const scCore = new THREE.Mesh(EB_GEO.starCore, ebWhiteMat); scCore.position.set(-0.28, 0.02, 0);
+  gScythe.add(scBlade, scEdge, scCore);
+
+  // 13. Coin — Đồng Tiền / Huy Hiệu Chiến Lợi Phẩm Xoay của Kẻ Đánh Cắp
+  const gCoin = new THREE.Group();
+  const cnDisk = new THREE.Mesh(EB_GEO.coinDisk, solidOuterMat);
+  const cnRim = new THREE.Mesh(EB_GEO.coinRim, ebWhiteMat); cnRim.rotation.x = Math.PI / 2;
+  const cnCore = new THREE.Mesh(EB_GEO.coinCore, ebWhiteMat); cnCore.position.y = 0.04;
+  gCoin.add(cnDisk, cnRim, cnCore);
+
+  // 14. Gear — Bánh Răng Thời Gian 6 Răng Xoay của Boss Đồng Hồ
+  const gGear = new THREE.Group();
+  const grRing = new THREE.Mesh(EB_GEO.gearRing, solidOuterMat); grRing.rotation.x = Math.PI / 2;
+  const grHub = new THREE.Mesh(EB_GEO.gearHub, ebWhiteMat);
+  gGear.add(grRing, grHub);
+  for (let k = 0; k < 6; k++) {
+    const ga = (k / 6) * TAU;
+    const thM = new THREE.Mesh(EB_GEO.gearTooth, solidOuterMat);
+    thM.position.set(Math.sin(ga) * 0.44, 0, Math.cos(ga) * 0.44);
+    thM.rotation.y = ga;
+    gGear.add(thM);
+  }
+
+  // 15. Missile — Tên Lửa Plasma Chiến Hạm / Hỏa Tiễn Rồng (thân bọc giáp + mũi trắng sáng + 4 cánh đuôi + lửa đẩy!)
+  const gMissile = new THREE.Group();
+  const msBody = new THREE.Mesh(EB_GEO.misBody, solidOuterMat); msBody.rotation.x = Math.PI / 2;
+  const msNose = new THREE.Mesh(EB_GEO.misNose, ebWhiteMat); msNose.rotation.x = Math.PI / 2; msNose.position.z = 0.56;
+  const msFinH = new THREE.Mesh(EB_GEO.misFin, solidOuterMat); msFinH.position.z = -0.26;
+  const msFinV = new THREE.Mesh(EB_GEO.misFin, solidOuterMat); msFinV.position.z = -0.26; msFinV.rotation.z = Math.PI / 2;
+  const msFlm = new THREE.Mesh(EB_GEO.misFlame, ebWhiteMat); msFlm.rotation.x = -Math.PI / 2; msFlm.position.z = -0.58;
+  gMissile.add(msBody, msNose, msFinH, msFinV, msFlm);
+
+  const shapes = {
+    orb: gOrb, needle: gNeedle, talisman: gTalis, star: gStar, crystal: gCrys, flame: gFlame, ring: gRing,
+    stinger: gStinger, magma: gMagma, singularity: gSing, musicnote: gNote, scythe: gScythe, coin: gCoin, gear: gGear, missile: gMissile
+  };
   for (const k in shapes) {
     shapes[k].visible = (k === 'orb');
+    if (typeof shapes[k].traverse === 'function') {
+      shapes[k].traverse(ch => { if (ch && ch.isMesh) ch.renderOrder = ch.material === ebWhiteMat ? 5 : 4; });
+    }
     m.add(shapes[k]);
   }
   m.add(core, gl);
   scene.add(m);
-  return new EnemyBullet(m, core, gl, shapes, outerMats);
+  return new EnemyBullet(m, core, gl, shapes, outerMats, halo);
 });
 
-const gemGeo = new THREE.OctahedronGeometry(0.24);
-const gemMat = new THREE.MeshStandardMaterial({ color: 0x6dffd6, emissive: 0x2fe0b5, emissiveIntensity: 1.3, metalness: 0.3, roughness: 0.1, flatShading: true });
+// Tinh thể Kinh Nghiệm (XP Gems — nhỏ, dịu mắt, nằm sát sàn & KHÔNG kích Bloom để tránh rối mắt ở các màn đông quái!)
+const gemGeo = new THREE.OctahedronGeometry(0.14);
+const gemMat = new THREE.MeshStandardMaterial({
+  color: 0x3ec4a4,
+  emissive: 0x145e4c,
+  emissiveIntensity: 0.38,
+  metalness: 0.2,
+  roughness: 0.35,
+  transparent: true,
+  opacity: 0.76,
+  flatShading: true
+});
 const GM = pool(() => {
   const m = new THREE.Mesh(gemGeo, gemMat);
-  m.add(glow(0x6dffd6, 1.4, 0.75));
+  m.scale.set(0.95, 0.72, 0.95);
+  m.renderOrder = 1;
+  const gGlow = glow(0x3ad6b4, 0.44, 0.24);
+  gGlow.renderOrder = 1;
+  m.add(gGlow);
   scene.add(m);
   return { m, v: new V3(), val: 1, t: 0 };
 });
 
-/* ---------- Vật phẩm Chiến trường (Battlefield Pickups Pool) ---------- */
+/* ---------- Vật phẩm Chiến trường (Battlefield Pickups Pool — Mô hình 3D chi tiết + Trụ sáng + Biểu tượng nổi!) ---------- */
 const PK_TYPES = {
-  heal:   { col: 0x22ff88, label: 'NANO HEAL',  msg: '+40 GIÁP' },
-  magnet: { col: 0x00d4ff, label: 'MAGNET',     msg: 'HÚT SẠCH TINH THỂ' },
-  nuke:   { col: 0xff3322, label: 'EMP NUKE',   msg: 'QUÉT SẠCH CHIẾN TRƯỜNG' },
-  boost:  { col: 0xffd23a, label: 'SUPERCHARGE',msg: 'X2 SÁT THƯƠNG (10s)' }
+  heal:   { col: 0x22ff88, hex: '#22ff88', short: '+HP',  label: 'NANO HEAL',  msg: '+40 GIÁP' },
+  magnet: { col: 0x00d4ff, hex: '#00d4ff', short: 'HÚT',  label: 'MAGNET',     msg: 'HÚT SẠCH TINH THỂ' },
+  nuke:   { col: 0xff3322, hex: '#ff3b2f', short: 'EMP',  label: 'EMP NUKE',   msg: 'QUÉT SẠCH CHIẾN TRƯỜNG' },
+  boost:  { col: 0xffd23a, hex: '#ffd23a', short: 'X2',   label: 'SUPERCHARGE',msg: 'X2 SÁT THƯƠNG (10s)' }
 };
 
-const pkGeoBox = new THREE.BoxGeometry(0.32, 0.32, 0.32);
-const pkGeoCrossH = new THREE.BoxGeometry(0.42, 0.12, 0.14);
-const pkGeoCrossV = new THREE.BoxGeometry(0.12, 0.42, 0.14);
-const pkGeoSphere = new THREE.SphereGeometry(0.22, 12, 10);
-const pkGeoTorus = new THREE.TorusGeometry(0.38, 0.045, 8, 24);
-const pkGeoIco = new THREE.IcosahedronGeometry(0.26, 0);
-const pkGeoOcta = new THREE.OctahedronGeometry(0.28, 0);
+function makePickupBadgeMat(text, hexCol) {
+  if (typeof document === 'undefined' || typeof THREE.SpriteMaterial !== 'function') return null;
+  const c = document.createElement('canvas');
+  c.width = 128; c.height = 64;
+  const g = c.getContext('2d');
+  if (g) {
+    g.clearRect(0, 0, 128, 64);
+    // Viên thuốc nền tối viền sáng sắc nét để nhìn rõ tức thì từ xa
+    g.fillStyle = 'rgba(8,4,16,0.86)';
+    g.strokeStyle = hexCol;
+    g.lineWidth = 5;
+    g.beginPath();
+    g.moveTo(26, 10); g.lineTo(102, 10);
+    g.quadraticCurveTo(118, 10, 118, 32); g.quadraticCurveTo(118, 54, 102, 54);
+    g.lineTo(26, 54);
+    g.quadraticCurveTo(10, 54, 10, 32); g.quadraticCurveTo(10, 10, 26, 10);
+    g.closePath();
+    g.fill(); g.stroke();
+    if (typeof g.fillText === 'function') {
+      // Dùng trắng ngà dịu (#d8e4f0) để giữ dưới ngưỡng Bloom ở mức Cao — chữ luôn sắc nét không bị nhòe chói!
+      g.fillStyle = '#d8e4f0';
+      g.font = 'bold 30px sans-serif';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText(text, 64, 34);
+    }
+  }
+  const tex = new THREE.CanvasTexture(c);
+  return new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false });
+}
+
+const pkBadgeMats = {
+  heal:   makePickupBadgeMat(PK_TYPES.heal.short, PK_TYPES.heal.hex),
+  magnet: makePickupBadgeMat(PK_TYPES.magnet.short, PK_TYPES.magnet.hex),
+  nuke:   makePickupBadgeMat(PK_TYPES.nuke.short, PK_TYPES.nuke.hex),
+  boost:  makePickupBadgeMat(PK_TYPES.boost.short, PK_TYPES.boost.hex)
+};
+
+// Hình khối dùng chung cho 4 vật phẩm 3D sắc nét (phóng to 1.32x, đổ khối PBR thật, KHÔNG chói Bloom ở mức Cao!)
+const pkBeamGeo = new THREE.CylinderGeometry(0.10, 0.36, 2.8, 12, 1, true);
+const pkFloorRingGeo = new THREE.RingGeometry(0.64, 0.90, 24);
+const pkOuterRingGeo = new THREE.RingGeometry(1.02, 1.14, 6);
+const pkNukeBodyGeo = (typeof THREE.LatheGeometry === 'function')
+  ? new THREE.LatheGeometry([
+      [0.01, -0.58], [0.22, -0.50], [0.34, -0.18], [0.36, 0.18], [0.28, 0.44], [0.14, 0.58], [0.01, 0.64]
+    ].map(([x, y]) => new THREE.Vector2(x, y)), 14)
+  : new THREE.SphereGeometry(0.38, 12, 10);
+const pkUArchGeo = new THREE.TorusGeometry(0.36, 0.135, 10, 18, Math.PI);
 
 const PK = pool(() => {
   const m = new THREE.Group();
   const inner = new THREE.Group();
+  inner.scale.setScalar(1.32); // Phóng to mô hình 3D rõ ràng để nhìn từng chi tiết sắc nét ở mọi độ phân giải!
   m.add(inner);
 
-  const gl = glow(0x22ff88, 1.8, 0.85);
+  // 1. Nền tương phản tối dưới sàn + Hào quang nhẹ đặt DƯỚI mô hình (không bao giờ che mờ hay làm chói vật thể!)
+  if (typeof darkHalo === 'function') {
+    const pad = darkHalo(2.35, 0.78);
+    pad.position.y = -0.70;
+    m.add(pad);
+  }
+  const gl = glow(0x22ff88, 1.65, 0.34, true);
+  gl.position.y = -0.35;
+  gl.renderOrder = 2;
   m.add(gl);
 
-  const rMat = new THREE.MeshBasicMaterial({ color: 0x22ff88, transparent: true, opacity: 0.4, side: THREE.DoubleSide });
-  const floorRing = new THREE.Mesh(new THREE.RingGeometry(0.35, 0.6, 24), rMat);
+  const rMat = new THREE.MeshBasicMaterial({ color: 0x22ff88, transparent: true, opacity: 0.52, side: THREE.DoubleSide, depthWrite: false });
+  const floorRing = new THREE.Mesh(pkFloorRingGeo, rMat);
   floorRing.rotation.x = -Math.PI / 2;
-  floorRing.position.y = -0.38;
+  floorRing.position.y = -0.74;
   m.add(floorRing);
 
-  // Mesh con cho từng loại
-  const matHeal = new THREE.MeshStandardMaterial({ color: 0x00aa44, emissive: 0x22ff88, emissiveIntensity: 1.2, flatShading: true });
+  const oMat = new THREE.MeshBasicMaterial({ color: 0x22ff88, transparent: true, opacity: 0.38, side: THREE.DoubleSide, depthWrite: false });
+  const outerRing = new THREE.Mesh(pkOuterRingGeo, oMat);
+  outerRing.rotation.x = -Math.PI / 2;
+  outerRing.position.y = -0.72;
+  m.add(outerRing);
+
+  const beamMat = new THREE.MeshBasicMaterial({ color: 0x22ff88, transparent: true, opacity: 0.13, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false });
+  const beam = new THREE.Mesh(pkBeamGeo, beamMat);
+  beam.position.y = 0.75;
+  m.add(beam);
+
+  let badge = null;
+  if (typeof THREE.Sprite === 'function' && pkBadgeMats.heal) {
+    badge = new THREE.Sprite(pkBadgeMats.heal);
+    badge.scale.set(1.28, 0.64, 1);
+    badge.position.y = 1.48;
+    badge.renderOrder = 6;
+    m.add(badge);
+  }
+
+  // === MÔ HÌNH 1: NANO HEAL — HỘP Y TẾ TITANIUM XÁM-TRẮNG DỊU + CHỮ THẬP XANH NGỌC PBR + QUAI ĐEN + ỐNG SERUM ===
+  const medCaseMat = new THREE.MeshStandardMaterial({ color: 0xbfc9c6, emissive: 0x162622, emissiveIntensity: 0.24, metalness: 0.28, roughness: 0.48 });
+  const medMetalMat = new THREE.MeshStandardMaterial({ color: 0x223036, emissive: 0x0a1216, emissiveIntensity: 0.22, metalness: 0.72, roughness: 0.36 });
+  const medCrossMat = new THREE.MeshStandardMaterial({ color: 0x14b866, emissive: 0x14cc6e, emissiveIntensity: 0.42, metalness: 0.15, roughness: 0.38 });
   const meshHeal = new THREE.Group();
-  meshHeal.add(new THREE.Mesh(pkGeoBox, matHeal));
-  meshHeal.add(new THREE.Mesh(pkGeoCrossH, matHeal));
-  meshHeal.add(new THREE.Mesh(pkGeoCrossV, matHeal));
+  const medBox = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.64, 0.48), medCaseMat);
+  const medTrim = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.15, 0.52), medMetalMat);
+  const medHandle = new THREE.Mesh(new THREE.TorusGeometry(0.20, 0.048, 8, 14, Math.PI), medMetalMat);
+  medHandle.position.y = 0.32;
+  // Khung viền tối bọc chữ thập để chữ thập xanh nổi bật sắc cạnh ở cả mức Thấp lẫn Cao!
+  const crossBgH = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.21, 0.52), medMetalMat);
+  const crossBgV = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.52, 0.52), medMetalMat);
+  const crossH = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.15, 0.58), medCrossMat);
+  const crossV = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.46, 0.58), medCrossMat);
+  for (const sx of [-0.52, 0.52]) {
+    const capT = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.08, 10), medMetalMat);
+    capT.position.set(sx, 0.22, 0);
+    const capB = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.08, 10), medMetalMat);
+    capB.position.set(sx, -0.22, 0);
+    const vial = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.40, 10), medCrossMat);
+    vial.position.set(sx, 0, 0);
+    meshHeal.add(capT, capB, vial);
+  }
+  meshHeal.add(medBox, medTrim, medHandle, crossBgH, crossBgV, crossH, crossV);
   inner.add(meshHeal);
 
-  const matMag = new THREE.MeshStandardMaterial({ color: 0x0066cc, emissive: 0x00d4ff, emissiveIntensity: 1.4, flatShading: true });
+  // === MÔ HÌNH 2: MAGNET — NAM CHÂM CHỮ U XANH COBALT + 2 ĐẦU CỰC BẠC + CUỘN ĐỒNG + VÒNG TỪ TRƯỜNG DỊU ===
+  const magBodyMat = new THREE.MeshStandardMaterial({ color: 0x1068c4, emissive: 0x0a3875, emissiveIntensity: 0.34, metalness: 0.52, roughness: 0.34 });
+  const magTipMat = new THREE.MeshStandardMaterial({ color: 0xc8d8e6, emissive: 0x2a5470, emissiveIntensity: 0.30, metalness: 0.72, roughness: 0.28 });
+  const magCoilMat = new THREE.MeshStandardMaterial({ color: 0xd48c24, emissive: 0x4d2c08, emissiveIntensity: 0.28, metalness: 0.78, roughness: 0.30 });
+  const magFluxMat = new THREE.MeshStandardMaterial({ color: 0x20b8e6, emissive: 0x18a8d9, emissiveIntensity: 0.40, roughness: 0.35 });
   const meshMag = new THREE.Group();
-  meshMag.add(new THREE.Mesh(pkGeoSphere, matMag));
-  const tRing = new THREE.Mesh(pkGeoTorus, matMag);
-  tRing.rotation.x = 0.8;
-  meshMag.add(tRing);
+  const uArch = new THREE.Mesh(pkUArchGeo, magBodyMat);
+  uArch.rotation.z = Math.PI;
+  uArch.position.y = -0.06;
+  meshMag.add(uArch);
+  for (const sx of [-0.36, 0.36]) {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.135, 0.135, 0.42, 10), magBodyMat);
+    leg.position.set(sx, 0.14, 0);
+    const coil = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.16, 10), magCoilMat);
+    coil.position.set(sx, 0.06, 0);
+    const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.148, 0.148, 0.19, 10), magTipMat);
+    tip.position.set(sx, 0.42, 0);
+    meshMag.add(leg, coil, tip);
+  }
+  const magRingA = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.035, 8, 22), magFluxMat);
+  magRingA.rotation.x = 1.05;
+  const magRingB = new THREE.Mesh(new THREE.TorusGeometry(0.52, 0.03, 8, 20), magFluxMat);
+  magRingB.rotation.y = 0.85; magRingB.rotation.x = 0.4;
+  meshMag.add(magRingA, magRingB);
   inner.add(meshMag);
 
-  const matNuke = new THREE.MeshStandardMaterial({ color: 0xcc2200, emissive: 0xff3322, emissiveIntensity: 1.5, flatShading: true });
+  // === MÔ HÌNH 3: EMP NUKE — ĐẦU ĐẠN HẠT NHÂN THÉP ĐEN + MŨI ĐỎ THẪM + ĐAI CẢNH BÁO VÀNG + 4 CÁNH ĐUÔI ===
+  const nukeMetalMat = new THREE.MeshStandardMaterial({ color: 0x2e303c, emissive: 0x12080c, emissiveIntensity: 0.25, metalness: 0.72, roughness: 0.36 });
+  const nukeHotMat = new THREE.MeshStandardMaterial({ color: 0xcc2218, emissive: 0xb82416, emissiveIntensity: 0.42, metalness: 0.25, roughness: 0.38 });
+  const nukeWarnMat = new THREE.MeshStandardMaterial({ color: 0xd49420, emissive: 0x70480c, emissiveIntensity: 0.35, metalness: 0.45, roughness: 0.35 });
   const meshNuke = new THREE.Group();
-  meshNuke.add(new THREE.Mesh(pkGeoIco, matNuke));
+  const bombTilt = new THREE.Group();
+  bombTilt.rotation.z = -0.52;
+  const bombHull = new THREE.Mesh(pkNukeBodyGeo, nukeMetalMat);
+  const noseCap = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.34, 12), nukeHotMat);
+  noseCap.position.y = 0.56;
+  const coreBand = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.16, 14), nukeHotMat);
+  coreBand.position.y = 0.05;
+  const warnBand = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.09, 14), nukeWarnMat);
+  warnBand.position.y = -0.14;
+  const finGeo = new THREE.BoxGeometry(0.06, 0.36, 0.34);
+  for (let k = 0; k < 4; k++) {
+    const fin = new THREE.Mesh(finGeo, nukeMetalMat);
+    const fa = (k / 4) * TAU;
+    fin.position.set(Math.cos(fa) * 0.28, -0.44, Math.sin(fa) * 0.28);
+    fin.rotation.y = -fa;
+    bombTilt.add(fin);
+  }
+  const tailShroud = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.045, 8, 16), nukeWarnMat);
+  tailShroud.rotation.x = Math.PI / 2;
+  tailShroud.position.y = -0.52;
+  bombTilt.add(bombHull, noseCap, coreBand, warnBand, tailShroud);
+  const nukeRing = new THREE.Mesh(new THREE.TorusGeometry(0.68, 0.04, 8, 22), nukeHotMat);
+  nukeRing.rotation.x = Math.PI / 2;
+  meshNuke.add(bombTilt, nukeRing);
   inner.add(meshNuke);
 
-  const matBoost = new THREE.MeshStandardMaterial({ color: 0xcc9900, emissive: 0xffd23a, emissiveIntensity: 1.5, flatShading: true });
+  // === MÔ HÌNH 4: SUPERCHARGE BOOST — TIA SÉT 3D VÀNG HỔ PHÁCH SẮC CẠNH (⚡) TRONG LỒNG ĐỒNG XOAY ===
+  const boltGoldMat = new THREE.MeshStandardMaterial({ color: 0xe6a820, emissive: 0xc27c10, emissiveIntensity: 0.42, metalness: 0.42, roughness: 0.32 });
+  const boltRimMat = new THREE.MeshStandardMaterial({ color: 0x38240c, emissive: 0x1a0e04, emissiveIntensity: 0.2, metalness: 0.65, roughness: 0.4 });
+  const cageBrassMat = new THREE.MeshStandardMaterial({ color: 0xc48820, emissive: 0x523206, emissiveIntensity: 0.32, metalness: 0.78, roughness: 0.28 });
   const meshBoost = new THREE.Group();
-  meshBoost.add(new THREE.Mesh(pkGeoOcta, matBoost));
+  // Tia sét 3D sắc khối (vỏ đồng tối ôm lõi vàng hổ phách giúp rõ từng góc cạnh kể cả khi bật Bloom mức Cao!)
+  const boltTop = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.48, 0.16), boltGoldMat);
+  boltTop.position.set(0.08, 0.26, 0); boltTop.rotation.z = -0.42;
+  const boltMid = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.16, 0.18), boltGoldMat);
+  boltMid.position.set(0, 0.02, 0); boltMid.rotation.z = 0.15;
+  const boltBot = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.48, 0.16), boltGoldMat);
+  boltBot.position.set(-0.08, -0.24, 0); boltBot.rotation.z = -0.42;
+  const boltCoreBack = new THREE.Mesh(new THREE.OctahedronGeometry(0.24, 0), boltRimMat);
+  boltCoreBack.position.set(0, 0, -0.06);
+  const boostCageA = new THREE.Mesh(new THREE.TorusGeometry(0.64, 0.045, 8, 22), cageBrassMat);
+  boostCageA.rotation.x = 0.55;
+  const boostCageB = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.038, 8, 22), boltGoldMat);
+  boostCageB.rotation.y = Math.PI / 2; boostCageB.rotation.x = -0.55;
+  meshBoost.add(boltCoreBack, boltTop, boltMid, boltBot, boostCageA, boostCageB);
   inner.add(meshBoost);
 
   scene.add(m);
@@ -298,6 +651,12 @@ const PK = pool(() => {
     magnet: meshMag,
     nuke: meshNuke,
     boost: meshBoost
+  }, {
+    outerRing,
+    beam,
+    badge,
+    badgeMats: pkBadgeMats,
+    animParts: { magRingA, magRingB, nukeRing, boostCageA, boostCageB }
   });
 });
 
@@ -323,7 +682,7 @@ function updPickups(dt) {
     for (const s of ships.values()) {
       if (s.dead || s.downed) continue;
       const dx = s.pos.x - pos.x, dz = s.pos.z - pos.z;
-      if (dx * dx + dz * dz < 1.35 * 1.35) {
+      if (dx * dx + dz * dz < 1.65 * 1.65) {
         collectPickup(p, s);
         break;
       }
@@ -787,121 +1146,378 @@ function buildEnemy(type) {
       inner.add(glow(col, 4.2, 0.5)); break;
     }
     case 'boss': {
-      // KỲ HẠM CHỈ HUY (Sovereign Dreadnought — Chiến Hạm Khí Động Học Giáp Hợp Kim Phay Xước)
+      // LÕI HỘ VỆ KHU VỰC (Đợt 5/15/25) — 5 HÌNH DẠNG CỔ VẬT / THẦN LÕI 3D KHÁC BIỆT HOÀN TOÀN THEO TỪNG MAP (TUYỆT ĐỐI KHÔNG CÒN HÌNH CON TÀU!)
       const G = _EA ? _EA.geo : null, TX = _EA ? _EA.tex : null;
-      const colBase = 0xb8222a;
-      const hullM = paintedMat(TX ? TX.hullMetal : null, 0x382832, { bumpMap: TX ? TX.hullBump : null, bumpScale: 0.08, emissive: 0x260812, emissiveIntensity: 0.18, metalness: 0.85, roughness: 0.28 });
-      const armorM = paintedMat(TX ? TX.hullMetal : null, 0xc92836, { bumpMap: TX ? TX.hullBump : null, bumpScale: 0.07, emissive: 0x5c0c18, emissiveIntensity: 0.28, metalness: 0.78, roughness: 0.26 });
-      const trimM = paintedMat(TX ? TX.goldFiligree : null, 0xffd27a, { emissive: 0x704210, emissiveIntensity: 0.26, metalness: 0.9, roughness: 0.22 });
-      const coreGlow = basicGlow(0xffb547, 1.0);
-      const laserGlow = basicGlow(0xff4477, 0.95);
-      const thrusterFlame = basicGlow(0x38c2ff, 1.0);
-      mats.push(hullM, armorM, trimM, coreGlow, laserGlow, thrusterFlame);
+      const ART = typeof ARENA_ART !== 'undefined' ? ARENA_ART : null;
+      const form = getUltimateForm();
+      const st = form.style;
+      const colBase = form.auraCol;
+      P.ultForm = form;
+      P.wings = [];
+      P.tails = [];
+      P.extraSpin = null;
 
-      // 1. Thân chiến hạm khí động học uốn cong mượt (Lathe sleekHull) + Tháp chỉ huy cong
-      const hull = add(G ? G.sleekHull : EG.heavyHull, hullM); hull.scale.set(1.45, 0.78, 1.38);
-      const bridge = add(G ? G.pauldron : EG.heavyHull, armorM, 0, 0.52, -0.25); bridge.scale.set(1.5, 1.15, 1.85);
-      add(EG.visor, laserGlow, 0, 0.72, 0.78).scale.set(1.15, 0.95, 1.0);
-      for (const sx of [-1, 1]) {
-        const ant = add(G ? G.curvedHorn : EG.finVert, trimM, sx * 0.42, 0.95, -0.65);
-        ant.scale.set(0.6, 0.75, 0.6); ant.rotation.y = sx < 0 ? Math.PI : 0;
-      }
+      const bodyM = paintedMat(st === 3 ? (TX ? TX.dragonScales : null) : (TX ? TX.hullMetal : null), form.bodyCol, {
+        bumpMap: TX ? (st === 3 ? TX.scaleBump : TX.hullBump) : null,
+        bumpScale: 0.08,
+        emissive: form.bodyEm,
+        emissiveIntensity: 0.30,
+        metalness: st === 2 ? 0.45 : 0.72,
+        roughness: st === 2 ? 0.16 : 0.30
+      });
+      const trimM = paintedMat(TX ? TX.goldFiligree : null, form.trimCol, {
+        emissive: form.trimEm,
+        emissiveIntensity: 0.32,
+        metalness: 0.88,
+        roughness: 0.22
+      });
+      const accentGlow = basicGlow(form.accentCol, 0.95);
+      const ringGlow = basicGlow(form.ringCol, 0.82);
+      mats.push(bodyM, trimM, accentGlow, ringGlow);
 
-      // 2. Cặp mũi nhọn giáp rồng uốn cong phía trước (+Z)
-      for (const sx of [-1, 1]) {
-        const pod = add(G ? G.sleekHull : EG.mandible, armorM, sx * 1.15, -0.04, 0.95);
-        pod.scale.set(0.45, 0.38, 0.95); pod.rotation.y = sx * -0.1;
-        const crest = add(G ? G.pauldron : EG.armorPlate, trimM, sx * 1.12, 0.16, 0.65);
-        crest.scale.set(0.75, 0.55, 1.4);
-      }
+      P.sats = new THREE.Group();
+      inner.add(P.sats);
 
-      // 3. Cánh giáp khí động học đa tầng + 4 Pháo hạng nặng
-      for (const sx of [-1, 1]) {
-        const w = add(G ? (sx > 0 ? G.wingCardR : G.wingCardL) : EG.bossWing, wingMat(TX ? TX.featherWingTex : null, 0xd93848, { emissive: 0x450814, emissiveIntensity: 0.25, metalness: 0.75, roughness: 0.28 }), sx * 0.85, 0.02, -0.35);
-        w.scale.set(2.35, 1.85, 1); w.rotation.x = -Math.PI / 2 + 0.12;
-        const sh = add(G ? G.pauldron : EG.bossWing, armorM, sx * 1.65, 0.12, -0.15);
-        sh.scale.set(1.5, 0.55, 1.65); sh.rotation.z = sx * -0.18;
-        for (const [ox, oz, sc] of [[1.32, 1.05, 1.05], [1.85, 0.75, 0.88]]) {
-          const cn = add(EG.heavyCannon, hullM, sx * ox, -0.1, oz);
-          cn.rotation.x = Math.PI / 2; cn.scale.set(sc, sc * 1.35, sc);
-          add(EG.eye, laserGlow, sx * ox, -0.1, oz + sc * 1.2).scale.setScalar(1.0);
+      if (st === 0) {
+        // === MAP 0 (ĐỀN HAKUREI): LÕI NGỌC ÂM DƯƠNG TRONG KHUNG CỔNG TORII THIÊNG + ĐÔI CÁNH HẠC + 6 LÁ BÙA OFUDA ===
+        const yyM = paintedMat(TX ? TX.yinyangTex : null, 0xffffff, { emissive: 0xff3b68, emissiveIntensity: 0.42, roughness: 0.22 });
+        const redLacM = paintedMat(ART ? ART.woodRed : null, 0xd4223a, { emissive: 0x5c0a18, emissiveIntensity: 0.28, roughness: 0.42 });
+        const craneWingM = wingMat(TX ? TX.featherWingTex : null, 0xfff2f6, { emissive: 0xff4278, emissiveIntensity: 0.34, roughness: 0.38 });
+        const ofudaM = (ART && ART.ofuda) ? new THREE.MeshBasicMaterial({ map: ART.ofuda, side: THREE.DoubleSide, transparent: true }) : accentGlow;
+        mats.push(yyM, redLacM, craneWingM);
+        if (ofudaM !== accentGlow) mats.push(ofudaM);
+
+        // Ngọc Âm Dương lớn xoay giữa trung tâm
+        P.core = add(EG.coreLarge, yyM, 0, 0.15, 0); P.core.scale.setScalar(2.35);
+        // Khung Cổng Torii linh thiêng bao quanh Ngọc Âm Dương
+        add(new THREE.BoxGeometry(4.4, 0.34, 0.42), redLacM, 0, 1.95, 0);
+        add(new THREE.BoxGeometry(4.7, 0.18, 0.50), trimM, 0, 2.20, 0);
+        add(new THREE.BoxGeometry(3.4, 0.24, 0.30), redLacM, 0, 1.38, 0);
+        for (const sx of [-1.45, 1.45]) {
+          add(new THREE.CylinderGeometry(0.18, 0.22, 3.6, 10), redLacM, sx, 0.25, 0);
+          add(new THREE.CylinderGeometry(0.28, 0.32, 0.42, 10), trimM, sx, -1.55, 0);
+          // Đôi cánh hạc trắng-hồng vươn rộng từ 2 cột Torii
+          const wp = new THREE.Group(); wp.position.set(sx * 1.1, 0.55, -0.2); inner.add(wp);
+          const wc = add(G ? (sx > 0 ? G.wingCardR : G.wingCardL) : EG.bossWing, craneWingM, 0, 0, 0, wp);
+          wc.scale.set(2.85, 2.25, 1); wc.rotation.x = -0.18;
+          P.wings.push(wp);
+        }
+        // 6 Lá Bùa Ofuda lớn bay xoay ngang quanh Lõi Đền
+        for (let i = 0; i < 6; i++) {
+          const a = (i / 6) * TAU;
+          const tf = add(new THREE.PlaneGeometry(0.95, 1.85), ofudaM, Math.sin(a) * 3.8, 0.15, Math.cos(a) * 3.8, P.sats);
+          tf.rotation.y = a;
+        }
+      } else if (st === 1) {
+        // === MAP 1 (HỒNG MA QUÁN): TRÁI TIM HỒNG NGỌC GOTHIC TRONG LỒNG CỬA HOA HỒNG + 4 CÁNH DƠI + BÁNH RĂNG ĐỒNG + 6 PHI ĐAO ===
+        const rubyM = paintedMat(null, 0xe6183c, { emissive: 0xb80e30, emissiveIntensity: 0.55, metalness: 0.35, roughness: 0.14 });
+        const ironM = paintedMat(TX ? TX.hullMetal : null, 0x240a12, { emissive: 0x3b0614, emissiveIntensity: 0.25, metalness: 0.85, roughness: 0.28 });
+        const batWingM = wingMat(TX ? TX.batWingTex : null, 0x6b0b20, { emissive: 0xd91840, emissiveIntensity: 0.36, roughness: 0.36 });
+        mats.push(rubyM, ironM, batWingM);
+
+        // Trái tim pha lê Hồng Ngọc sắc cạnh đập nhịp ở tâm
+        P.core = add(EG.crystal, rubyM, 0, 0.15, 0); P.core.scale.set(1.35, 1.85, 1.35);
+        // Lồng sắt Gothic hình vòm nhọn bao quanh
+        for (let k = 0; k < 4; k++) {
+          const arch = add(new THREE.TorusGeometry(2.05, 0.10, 8, 24), k % 2 ? ironM : trimM, 0, 0.15, 0);
+          arch.rotation.y = (k / 4) * Math.PI;
+        }
+        // Bánh răng đồng hồ lớn xoay liên tục sau lưng Lõi Hồng Ma
+        P.extraSpin = new THREE.Group(); P.extraSpin.position.set(0, 0.25, -0.55); inner.add(P.extraSpin);
+        add(new THREE.TorusGeometry(2.35, 0.18, 8, 24), trimM, 0, 0, 0, P.extraSpin);
+        for (let k = 0; k < 8; k++) {
+          const ga = (k / 8) * TAU;
+          const th = add(new THREE.BoxGeometry(0.28, 0.55, 0.18), trimM, Math.cos(ga) * 2.6, Math.sin(ga) * 2.6, 0, P.extraSpin);
+          th.rotation.z = ga - Math.PI / 2;
+        }
+        // 4 Cánh dơi ma cà rồng xếp tầng vỗ mạnh hai bên
+        for (const sx of [-1, 1]) {
+          for (let tier = 0; tier < 2; tier++) {
+            const wp = new THREE.Group(); wp.position.set(sx * 1.15, 0.55 - tier * 0.65, -0.25); inner.add(wp);
+            const wc = add(G ? (sx > 0 ? G.wingCardR : G.wingCardL) : EG.bossWing, batWingM, 0, 0, 0, wp);
+            const sc = 3.1 - tier * 0.65;
+            wc.scale.set(sc, sc * 0.85, 1); wc.rotation.x = -0.22;
+            P.wings.push(wp);
+          }
+        }
+        // 6 Thanh Phi Đao Bạc Sakuya bay xoay quanh
+        for (let i = 0; i < 6; i++) {
+          const a = (i / 6) * TAU;
+          const kn = add(G ? G.silverKnife : EG.shipNose, i % 2 ? trimM : accentGlow, Math.sin(a) * 3.8, 0.2, Math.cos(a) * 3.8, P.sats);
+          kn.rotation.x = Math.PI / 2; kn.rotation.z = -a; kn.scale.setScalar(1.75);
+        }
+      } else if (st === 2) {
+        // === MAP 2 (HỒ SƯƠNG TUYẾT): TINH THỂ BÔNG TUYẾT 6 CÁNH KHỔNG LỒ XOAY + LÕI KIM CƯƠNG BĂNG + 4 CÁNH BĂNG TRONG SUỐT ===
+        const iceM = paintedMat(null, 0x8ce8ff, { emissive: 0x2498d4, emissiveIntensity: 0.45, metalness: 0.35, roughness: 0.12, transparent: true, opacity: 0.90 });
+        const frostWingM = wingMat(TX ? TX.iceWingTex : null, 0xd8f8ff, { transparent: true, opacity: 0.82, emissive: 0x45c8ff, emissiveIntensity: 0.38 });
+        mats.push(iceM, frostWingM);
+
+        // Khối kim cương băng đa diện cao đứng ở tâm
+        P.core = add(EG.crystal, iceM, 0, 0.2, 0); P.core.scale.set(1.45, 2.25, 1.45);
+        // Bông tuyết pha lê 6 cánh đối xứng xoay quanh tâm
+        P.extraSpin = new THREE.Group(); P.extraSpin.position.set(0, 0.2, 0); inner.add(P.extraSpin);
+        for (let k = 0; k < 6; k++) {
+          const ka = (k / 6) * TAU;
+          const arm = new THREE.Group(); arm.rotation.y = ka; P.extraSpin.add(arm);
+          add(new THREE.BoxGeometry(0.24, 0.24, 3.2), k % 2 ? iceM : trimM, 0, 0, 1.85, arm);
+          for (const sg of [-1, 1]) {
+            const br = add(new THREE.BoxGeometry(0.16, 0.16, 1.25), accentGlow, sg * 0.55, 0, 2.35, arm);
+            br.rotation.y = sg * 0.72;
+          }
+        }
+        // 4 Cánh bướm pha lê băng trong suốt vỗ nhẹ
+        for (const sx of [-1, 1]) {
+          for (let tier = 0; tier < 2; tier++) {
+            const wp = new THREE.Group(); wp.position.set(sx * 0.95, 0.65 - tier * 0.55, -0.2); inner.add(wp);
+            const wc = add(G ? (sx > 0 ? G.wingCardR : G.wingCardL) : EG.bossWing, frostWingM, 0, 0, 0, wp);
+            wc.scale.set(2.8 - tier * 0.55, 2.2 - tier * 0.4, 1); wc.rotation.x = -0.2;
+            P.wings.push(wp);
+          }
+        }
+        // 6 Ngọn giáo pha lê băng bay vòng quanh
+        for (let i = 0; i < 6; i++) {
+          const a = (i / 6) * TAU;
+          const sp = add(EB_GEO.crysShell, i % 2 ? accentGlow : iceM, Math.sin(a) * 4.0, 0.2, Math.cos(a) * 4.0, P.sats);
+          sp.scale.set(1.6, 1.3, 3.2); sp.rotation.y = a;
+        }
+      } else if (st === 3) {
+        // === MAP 3 (RỪNG TRÚC LẠC LỐI): ĐÈN LỒNG NGỌC BÍCH MÁI CHÙA VÀNG + TRĂNG RẰM + 6 ĐUÔI HỒ LY HOÀNG KIM + 6 HỒN LỬA ===
+        const jadeM = paintedMat(TX ? TX.dragonScales : null, 0x188556, { emissive: 0x0b482e, emissiveIntensity: 0.36, metalness: 0.42, roughness: 0.28 });
+        const moonM = paintedMat(ART ? ART.moonHarvest : null, 0xfff0b0, { emissive: 0xd99c28, emissiveIntensity: 0.52, roughness: 0.3 });
+        const tailM = paintedMat(TX ? TX.furSoftTex : null, 0xffe080, { emissive: 0xc96814, emissiveIntensity: 0.42, roughness: 0.52 });
+        mats.push(jadeM, moonM, tailM);
+
+        // Thân Lồng Đèn Ngọc Bích chạm trổ kiểu cổ điển + Mái ngói cong vàng ở đỉnh + Vầng Trăng Rằm sáng bên trong
+        P.core = add(G ? G.lanternBody : EG.coreLarge, moonM, 0, 0.25, 0); P.core.scale.set(2.2, 2.4, 2.2);
+        const cap = add(new THREE.ConeGeometry(2.4, 1.15, 6), jadeM, 0, 1.95, 0);
+        cap.rotation.y = Math.PI / 6;
+        add(new THREE.TorusGeometry(1.55, 0.14, 8, 18), trimM, 0, 1.40, 0).rotation.x = Math.PI / 2;
+        add(new THREE.TorusGeometry(1.45, 0.14, 8, 18), trimM, 0, -0.95, 0).rotation.x = Math.PI / 2;
+        add(new THREE.SphereGeometry(0.36, 12, 10), trimM, 0, 2.65, 0);
+        // 6 Đuôi Hồ Ly Vàng óng xòe vòng phía sau uốn lượn uyển chuyển theo nhịp uốn chữ S!
+        for (let i = 0; i < 6; i++) {
+          const frac = (i / 5) - 0.5;
+          const tp = new THREE.Group();
+          tp.position.set(frac * 1.6, -0.45, -0.55);
+          tp.rotation.z = -frac * 1.65;
+          tp.rotation.x = 0.22;
+          inner.add(tp);
+          const tl = add(G ? G.foxTail : EG.flameLarge, tailM, 0, 0, -0.55, tp);
+          tl.scale.set(1.75, 1.75, 2.75);
+          P.tails.push(tp);
+        }
+        // 6 Quả Cầu Hồn Lửa Hồ Ly Vàng-Cam bay xoay quanh
+        for (let i = 0; i < 6; i++) {
+          const a = (i / 6) * TAU;
+          const fb = add(EG.coreLarge, i % 2 ? accentGlow : trimM, Math.sin(a) * 3.9, 0.25, Math.cos(a) * 3.9, P.sats);
+          fb.scale.setScalar(0.78);
+        }
+      } else {
+        // === MAP 4 (KẾT GIỚI HƯ KHÔNG): MẮT THẦN HƯ VÔ KHỔNG LỒ TRONG 3 VÒNG THIÊN CẦU OPHANIM + 6 KHE NỨT YUKARI ===
+        const eyeM = paintedMat(TX ? TX.voidEyeTex : null, 0xffffff, { emissive: 0xa832e6, emissiveIntensity: 0.52, roughness: 0.18 });
+        const gapM = (ART && ART.yukariGap) ? new THREE.MeshBasicMaterial({ map: ART.yukariGap, side: THREE.DoubleSide, transparent: true, alphaTest: 0.15 }) : accentGlow;
+        mats.push(eyeM);
+        if (gapM !== accentGlow) mats.push(gapM);
+
+        // Con Mắt Thần Hư Không khổng lồ nhìn chằm chằm vào người chơi!
+        P.core = add(EG.coreLarge, eyeM, 0, 0.25, 0); P.core.scale.setScalar(2.45);
+        // 3 Vòng Thiên Cầu Astrolabe lồng nhau xoay 3 trục không gian
+        P.ring2 = add(new THREE.TorusGeometry(2.35, 0.13, 10, 36), trimM, 0, 0.25, 0);
+        P.ophanim = add(new THREE.TorusGeometry(2.85, 0.11, 10, 36), ringGlow, 0, 0.25, 0);
+        P.ophanim.rotation.x = Math.PI / 3;
+        P.extraSpin = add(new THREE.TorusGeometry(1.95, 0.10, 8, 28), accentGlow, 0, 0.25, 0);
+        P.extraSpin.rotation.y = Math.PI / 3;
+        // 6 Khe Nứt Không Gian Yukari mở mắt bay vòng quanh
+        for (let i = 0; i < 6; i++) {
+          const a = (i / 6) * TAU;
+          const gp = add(new THREE.PlaneGeometry(2.3, 1.2), gapM, Math.sin(a) * 4.2, 0.3, Math.cos(a) * 4.2, P.sats);
+          gp.rotation.y = a;
         }
       }
 
-      // 4. Lõi lò phản ứng trung tâm + 4 Động cơ phản lực
-      P.core = add(EG.coreLarge, coreGlow, 0, 0.42, 0.35); P.core.scale.set(1.05, 0.75, 1.25);
-      for (const sx of [-0.72, -0.25, 0.25, 0.72]) {
-        const nz = add(EG.nozzleLarge, hullM, sx, 0, -1.95); nz.rotation.x = -Math.PI / 2; nz.scale.setScalar(0.85);
-        const fl = add(EG.flameLarge, thrusterFlame, sx, 0, -2.85); fl.rotation.x = -Math.PI / 2; fl.scale.set(0.85, 1.3, 0.85);
-        if (!P.flames) P.flames = []; P.flames.push(fl);
-      }
-
-      P.shell = add(EG.bossRing, new THREE.MeshBasicMaterial({ color: 0xff4477, transparent: true, opacity: 0.32, blending: THREE.AdditiveBlending, depthWrite: false }));
-      P.shell.rotation.x = Math.PI / 2; P.shell.scale.setScalar(0.78); mats.push(P.shell.material);
-      P.sats = new THREE.Group(); inner.add(P.sats);
-      for (let i = 0; i < 3; i++) {
-        const s = add(EG.coreLarge, basicGlow(0x6eefff), Math.sin(i * TAU / 3) * 3.5, 0.25, Math.cos(i * TAU / 3) * 3.5, P.sats);
-        s.scale.setScalar(0.55); s.add(glow(colBase, 1.5, 0.7));
-      }
-      P.ringM = new THREE.Mesh(EG.bossRing, basicGlow(lighten(colBase, 0.35), 0.72));
+      // Vòng năng lượng & hào quang nền chung cho cả 5 Lõi
+      P.shell = add(EG.bossRing, new THREE.MeshBasicMaterial({ color: form.accentCol, transparent: true, opacity: 0.36, blending: THREE.AdditiveBlending, depthWrite: false }));
+      P.shell.rotation.x = Math.PI / 2; P.shell.scale.setScalar(0.82); mats.push(P.shell.material);
+      P.ringM = new THREE.Mesh(EG.bossRing, basicGlow(form.ringCol, 0.76));
       P.ringM.rotation.x = Math.PI / 2; scene.add(P.ringM);
-      inner.add(glow(colBase, 7.2, 0.42)); break;
+      inner.add(glow(colBase, 7.6, 0.42)); break;
     }
     case 'ultimate': {
-      // ĐỢT 100 — LÕI HƯ KHÔNG TỐI THƯỢNG (Seraphim Omega Archon — Thiên Thần 6 Cánh Lông Vũ Vẽ Tay)
+      // ĐỢT 100 — THẦN CHỦ TỐI THƯỢNG BIẾN HÌNH THEO ĐÚNG 5 THẾ GIỚI ĐẤU TRƯỜNG!
       const G = _EA ? _EA.geo : null, TX = _EA ? _EA.tex : null;
-      const obsM = paintedMat(TX ? TX.hullMetal : null, 0x301448, { bumpMap: TX ? TX.hullBump : null, bumpScale: 0.08, emissive: 0x3b0c54, emissiveIntensity: 0.28, metalness: 0.88, roughness: 0.22 });
-      const goldM = paintedMat(TX ? TX.goldFiligree : null, 0xffe088, { emissive: 0x996014, emissiveIntensity: 0.35, metalness: 0.92, roughness: 0.18 });
-      const wMainM = wingMat(TX ? TX.featherWingTex : null, 0xffeef8, { emissive: 0xd9286e, emissiveIntensity: 0.35, roughness: 0.4 });
-      const wGoldM = wingMat(TX ? TX.featherWingTex : null, 0xfff0b8, { emissive: 0xc98218, emissiveIntensity: 0.38, roughness: 0.35 });
-      const coreGlow = basicGlow(0xfff4dc, 1.0);
-      mats.push(obsM, goldM, wMainM, wGoldM, coreGlow);
+      const ART = typeof ARENA_ART !== 'undefined' ? ARENA_ART : null;
+      const form = getUltimateForm();
+      const st = form.style;
+      P.ultForm = form;
 
-      // 1. Thân giáp Thần Linh điêu khắc mượt + Bờ vai thiên sứ + Vương miện hào quang
-      const torso = add(G ? G.sculptedTorso : EG.dodeca, obsM); torso.scale.set(1.45, 1.65, 1.4);
+      const bodyTex = st === 3 ? (TX ? TX.dragonScales : null) : (TX ? TX.hullMetal : null);
+      const bodyM = paintedMat(bodyTex, form.bodyCol, {
+        bumpMap: TX ? (st === 3 ? TX.scaleBump : TX.hullBump) : null,
+        bumpScale: 0.08,
+        emissive: form.bodyEm,
+        emissiveIntensity: 0.32,
+        metalness: st === 2 ? 0.52 : 0.84,
+        roughness: st === 2 ? 0.16 : 0.24
+      });
+      const trimM = paintedMat(TX ? TX.goldFiligree : null, form.trimCol, {
+        emissive: form.trimEm,
+        emissiveIntensity: 0.36,
+        metalness: 0.88,
+        roughness: 0.20
+      });
+      const accentGlow = basicGlow(form.accentCol, 0.92);
+      const coreGlow = basicGlow(0xfff8ea, 1.0);
+      mats.push(bodyM, trimM, accentGlow, coreGlow);
+
+      // 1. Thân giáp Thần Chủ điêu khắc mượt + Giáp vai chạm khắc theo từng thế giới
+      const torso = add(G ? G.sculptedTorso : EG.dodeca, bodyM); torso.scale.set(1.45, 1.65, 1.4);
       for (const sx of [-1, 1]) {
-        const sh = add(G ? G.pauldron : EG.armorPlate, goldM, sx * 1.25, 0.85, 0);
-        sh.scale.set(1.35, 1.15, 1.35); sh.rotation.z = sx * -0.45;
-      }
-      P.core = add(EG.coreLarge, coreGlow, 0, 0.35, 0.45); P.core.scale.setScalar(1.35);
-      for (let i = 0; i < 8; i++) {
-        const a = (i / 8) * TAU;
-        const sp = add(G ? G.curvedHorn : EG.crown, goldM, Math.cos(a) * 0.95, 1.55, Math.sin(a) * 0.95);
-        sp.scale.set(0.75, 0.95, 0.75); sp.rotation.y = -a;
+        const sh = add(G ? G.pauldron : EG.armorPlate, trimM, sx * 1.28, 0.88, 0);
+        sh.scale.set(1.38, 1.15, 1.38); sh.rotation.z = sx * -0.45;
       }
 
-      // 2. 6 Cánh Thiên Thần Lông Vũ vẽ tay xếp tầng rộng lớn vỗ nhịp uy nghiêm!
+      // 2. Lõi Trung Tâm + Vương Miện / Hào Quang đặc trưng của từng Map!
+      P.extraSpin = null;
+      P.tails = [];
+      if (st === 0) {
+        // MAP 0 (ĐỀN HAKUREI): Lõi Ngọc Âm Dương + Hào Quang Cổng Torii Vàng-Đỏ + 6 Cánh Hạc Trắng-Hồng + 6 Lá Bùa Ofuda!
+        const yyM = paintedMat(TX ? TX.yinyangTex : null, 0xffffff, { emissive: 0xff3b68, emissiveIntensity: 0.45, roughness: 0.22 });
+        mats.push(yyM);
+        P.core = add(EG.coreLarge, yyM, 0, 0.35, 0.55); P.core.scale.setScalar(1.55);
+        // Cổng Torii linh thiêng thu nhỏ làm vầng hào quang sau lưng
+        const toriiHalo = new THREE.Group(); toriiHalo.position.set(0, 1.65, -0.35); inner.add(toriiHalo);
+        add(new THREE.BoxGeometry(3.8, 0.28, 0.28), trimM, 0, 0.85, 0, toriiHalo);
+        add(new THREE.BoxGeometry(3.1, 0.20, 0.22), bodyM, 0, 0.35, 0, toriiHalo);
+        for (const sx of [-1.2, 1.2]) add(new THREE.CylinderGeometry(0.14, 0.16, 1.65, 8), bodyM, sx, 0.1, 0, toriiHalo);
+      } else if (st === 1) {
+        // MAP 1 (HỒNG MA QUÁN): Lõi Hồng Ngọc Trăng Máu + Vương Miện Gai Gothic + 2 Bánh Răng Đồng sau lưng + 6 Cánh Dơi Đỏ-Đen!
+        const rubyM = basicGlow(0xff294d, 1.0); mats.push(rubyM);
+        P.core = add(EG.crystal, rubyM, 0, 0.35, 0.55); P.core.scale.set(0.95, 1.25, 0.85);
+        for (let i = 0; i < 8; i++) {
+          const a = (i / 8) * TAU;
+          const sp = add(G ? G.curvedHorn : EG.crown, i % 2 ? trimM : rubyM, Math.cos(a) * 0.98, 1.62, Math.sin(a) * 0.98);
+          sp.scale.set(0.75, 1.15, 0.75); sp.rotation.y = -a;
+        }
+        // Bánh răng đồng hồ ma quái xoay sau lưng Chúa Tể Hồng Ma
+        P.extraSpin = new THREE.Group(); P.extraSpin.position.set(0, 0.65, -0.75); inner.add(P.extraSpin);
+        add(new THREE.TorusGeometry(2.2, 0.16, 8, 24), trimM, 0, 0, 0, P.extraSpin);
+        for (let k = 0; k < 8; k++) {
+          const ga = (k / 8) * TAU;
+          const tooth = add(new THREE.BoxGeometry(0.28, 0.52, 0.18), trimM, Math.cos(ga) * 2.45, Math.sin(ga) * 2.45, 0, P.extraSpin);
+          tooth.rotation.z = ga - Math.PI / 2;
+        }
+      } else if (st === 2) {
+        // MAP 2 (HỒ SƯƠNG TUYẾT): Lõi Kim Cương Cực Quang + Bông Tuyết Pha Lê 6 Cánh Khổng Lồ Xoay + 6 Cánh Băng Trong Suốt!
+        const iceGemM = basicGlow(0xe8fbff, 1.0); mats.push(iceGemM);
+        P.core = add(EG.crystal, iceGemM, 0, 0.35, 0.55); P.core.scale.set(1.1, 1.45, 1.1);
+        P.extraSpin = new THREE.Group(); P.extraSpin.position.set(0, 0.8, -0.72); inner.add(P.extraSpin);
+        for (let k = 0; k < 6; k++) {
+          const ka = (k / 6) * TAU;
+          const ray = add(new THREE.BoxGeometry(0.18, 2.8, 0.12), k % 2 ? accentGlow : trimM, Math.cos(ka) * 1.45, Math.sin(ka) * 1.45, 0, P.extraSpin);
+          ray.rotation.z = ka - Math.PI / 2;
+        }
+      } else if (st === 3) {
+        // MAP 3 (RỪNG TRÚC LẠC LỐI): Vầng Trăng Rằm Vàng Rực sau lưng + 6 Đuôi Hồ Ly Vàng-Ngọc xòe quạt + Cánh Hạc Ngọc!
+        const moonM = paintedMat(ART ? ART.moonHarvest : null, 0xfff0b0, { emissive: 0xd99c28, emissiveIntensity: 0.55, roughness: 0.3 });
+        mats.push(moonM);
+        P.core = add(EG.coreLarge, coreGlow, 0, 0.35, 0.55); P.core.scale.setScalar(1.3);
+        const moonBack = add(new THREE.CircleGeometry(2.55, 28), moonM, 0, 1.35, -0.85);
+        moonBack.material.side = THREE.DoubleSide;
+        // 6 Đuôi Hồ Ly Hoàng Kim xòe quạt phía sau uốn lượn uyển chuyển!
+        const tailM = paintedMat(TX ? TX.furSoftTex : null, 0xffe080, { emissive: 0xc96814, emissiveIntensity: 0.42, roughness: 0.55 });
+        mats.push(tailM);
+        for (let i = 0; i < 6; i++) {
+          const frac = (i / 5) - 0.5;
+          const tp = new THREE.Group();
+          tp.position.set(frac * 1.4, -0.35, -0.55);
+          tp.rotation.z = -frac * 1.55;
+          tp.rotation.x = 0.25;
+          inner.add(tp);
+          const tl = add(G ? G.foxTail : EG.flameLarge, tailM, 0, 0, -0.6, tp);
+          tl.scale.set(1.8, 1.8, 2.8);
+          P.tails.push(tp);
+        }
+      } else {
+        // MAP 4 (KẾT GIỚI HƯ KHÔNG): Mắt Thần Hư Vô khổng lồ + Vương miện 8 Gai Vàng + 6 Cánh Seraphim Tím-Vàng + 6 Khe Nứt Yukari!
+        const eyeM = paintedMat(TX ? TX.voidEyeTex : null, 0xffffff, { emissive: 0xa832e6, emissiveIntensity: 0.55, roughness: 0.2 });
+        mats.push(eyeM);
+        P.core = add(EG.coreLarge, eyeM, 0, 0.35, 0.55); P.core.scale.setScalar(1.55);
+        for (let i = 0; i < 8; i++) {
+          const a = (i / 8) * TAU;
+          const sp = add(G ? G.curvedHorn : EG.crown, trimM, Math.cos(a) * 0.95, 1.58, Math.sin(a) * 0.95);
+          sp.scale.set(0.75, 0.98, 0.75); sp.rotation.y = -a;
+        }
+      }
+
+      // 3. Hệ Thống Cánh Vẽ Tay Khác Biệt Hoàn Toàn Theo Từng Map!
+      const wTex = st === 1 ? (TX ? TX.batWingTex : null)
+        : st === 2 ? (TX ? TX.iceWingTex : null)
+        : (TX ? TX.featherWingTex : null);
+      const wColA = st === 0 ? 0xfff2f6 : st === 1 ? 0x5c0a1c : st === 2 ? 0xc2f2ff : st === 3 ? 0x52e0a8 : 0xffeef8;
+      const wEmA  = st === 0 ? 0xff4278 : st === 1 ? 0xd91a42 : st === 2 ? 0x45c8ff : st === 3 ? 0x22a66b : 0xb832e6;
+      const wColB = st === 0 ? 0xffe4a0 : st === 1 ? 0xffc852 : st === 2 ? 0xff7ae0 : st === 3 ? 0xffe478 : 0xfff0b8;
+      const wEmB  = st === 0 ? 0xd98c24 : st === 1 ? 0xb86814 : st === 2 ? 0xd9308a : st === 3 ? 0xd98818 : 0xc98218;
+      const wMainM = wingMat(wTex, wColA, { transparent: st === 2, opacity: st === 2 ? 0.84 : 1, emissive: wEmA, emissiveIntensity: 0.38, roughness: 0.38 });
+      const wSecM  = wingMat(wTex, wColB, { transparent: st === 2, opacity: st === 2 ? 0.86 : 1, emissive: wEmB, emissiveIntensity: 0.40, roughness: 0.35 });
+      mats.push(wMainM, wSecM);
+
       P.wings = [];
+      const wingTiers = st === 3 ? 2 : 3; // Rừng Trúc dùng 4 cánh hạc + 6 đuôi hồ ly; các map khác 6 cánh uy nghi!
       for (const sx of [-1, 1]) {
-        for (let tier = 0; tier < 3; tier++) {
+        for (let tier = 0; tier < wingTiers; tier++) {
           const wPivot = new THREE.Group();
-          wPivot.position.set(sx * 0.95, 0.7 - tier * 0.52, -0.35 - tier * 0.2);
+          wPivot.position.set(sx * 0.95, 0.72 - tier * 0.54, -0.35 - tier * 0.2);
           inner.add(wPivot);
-          const sc = 3.2 - tier * 0.55;
-          const card = add(G ? (sx > 0 ? G.wingCardR : G.wingCardL) : EG.bossWing, tier === 1 ? wGoldM : wMainM, 0, 0, 0, wPivot);
+          const sc = (st === 1 ? 3.5 : 3.2) - tier * 0.55;
+          const card = add(G ? (sx > 0 ? G.wingCardR : G.wingCardL) : EG.bossWing, tier === 1 ? wSecM : wMainM, 0, 0, 0, wPivot);
           card.scale.set(sc, sc * 0.82, 1);
           card.rotation.x = -0.22; card.rotation.y = sx * (-0.18 - tier * 0.14);
           P.wings.push(wPivot);
         }
       }
 
-      // 3. 3 Vòng Thiên Cầu Ophanim chạm vàng xoay 3 trục
-      P.shell = add(EG.bossRing, new THREE.MeshBasicMaterial({ color: 0xff2a7a, transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false }));
+      // 4. 3 Vòng Hào Quang Xoay 3 Trục Theo Sắc Thái Map
+      P.shell = add(EG.bossRing, new THREE.MeshBasicMaterial({ color: form.accentCol, transparent: true, opacity: 0.48, blending: THREE.AdditiveBlending, depthWrite: false }));
       P.shell.scale.setScalar(0.95); mats.push(P.shell.material);
-      P.ring2 = add(EG.bossRing, goldM); P.ring2.scale.setScalar(1.12);
-      P.ophanim = add(EG.bossRing, basicGlow(0x6eefff, 0.75)); P.ophanim.scale.setScalar(0.84); P.ophanim.rotation.x = Math.PI / 3;
+      P.ring2 = add(EG.bossRing, trimM); P.ring2.scale.setScalar(1.12);
+      P.ophanim = add(EG.bossRing, basicGlow(form.ringCol, 0.78)); P.ophanim.scale.setScalar(0.84); P.ophanim.rotation.x = Math.PI / 3;
 
-      // 4. 6 Thánh Kiếm uốn cong Extrude bay vòng quanh
+      // 5. 6 Vệ Tinh Pháp Khí Bay Quanh Độc Quyền Của Từng Map!
       P.sats = new THREE.Group(); inner.add(P.sats);
+      const ofudaSatMat = (st === 0 && ART && ART.ofuda) ? new THREE.MeshBasicMaterial({ map: ART.ofuda, side: THREE.DoubleSide, transparent: true }) : null;
+      const gapSatMat = (st === 4 && ART && ART.yukariGap) ? new THREE.MeshBasicMaterial({ map: ART.yukariGap, side: THREE.DoubleSide, transparent: true, alphaTest: 0.15 }) : null;
+      if (ofudaSatMat) mats.push(ofudaSatMat);
+      if (gapSatMat) mats.push(gapSatMat);
+
       for (let i = 0; i < 6; i++) {
         const a = (i / 6) * TAU;
-        const sw = add(G ? G.silverKnife : EG.shipNose, i % 2 ? goldM : basicGlow(0x6eefff), Math.sin(a) * 4.4, 0.25, Math.cos(a) * 4.4, P.sats);
-        sw.rotation.x = Math.PI / 2; sw.rotation.z = -a; sw.scale.setScalar(1.85);
+        const sx = Math.sin(a) * 4.5, sz = Math.cos(a) * 4.5;
+        if (st === 0 && ofudaSatMat) {
+          // Hakurei: 6 Lá Bùa Ofuda lớn bay quanh
+          const tf = add(new THREE.PlaneGeometry(1.1, 2.2), ofudaSatMat, sx, 0.3, sz, P.sats);
+          tf.rotation.y = a;
+        } else if (st === 2) {
+          // Hồ Sương Tuyết: 6 Ngọn Giáo Tinh Thể Pha Lê
+          const sp = add(EB_GEO.crysShell, i % 2 ? accentGlow : trimM, sx, 0.3, sz, P.sats);
+          sp.scale.set(1.8, 1.4, 3.8); sp.rotation.y = a;
+        } else if (st === 3) {
+          // Rừng Trúc: 6 Quả Cầu Hồn Lửa Hồ Ly Vàng-Cam
+          const orb = add(EG.coreLarge, i % 2 ? accentGlow : trimM, sx, 0.35, sz, P.sats);
+          orb.scale.setScalar(0.85);
+        } else if (st === 4 && gapSatMat) {
+          // Kết Giới Hư Không: 6 Khe Nứt Yukari Mini dõi mắt bay quanh!
+          const gp = add(new THREE.PlaneGeometry(2.6, 1.35), gapSatMat, sx, 0.35, sz, P.sats);
+          gp.rotation.y = a;
+        } else {
+          // Hồng Ma Quán (hoặc fallback): 6 Thanh Phi Đao Bạc Sakuya / Kiếm Hoàng Kim
+          const sw = add(G ? G.silverKnife : EG.shipNose, i % 2 ? trimM : accentGlow, sx, 0.28, sz, P.sats);
+          sw.rotation.x = Math.PI / 2; sw.rotation.z = -a; sw.scale.setScalar(1.95);
+        }
       }
 
-      P.ringM = new THREE.Mesh(EG.bossRing, basicGlow(0xff52a8, 0.78));
+      P.ringM = new THREE.Mesh(EG.bossRing, basicGlow(form.ringCol, 0.78));
       P.ringM.rotation.x = Math.PI / 2; P.ringM.scale.setScalar(1.38); scene.add(P.ringM);
-      inner.add(glow(0xff2a7a, 9.0, 0.45)); break;
+      inner.add(glow(form.auraCol, 9.2, 0.45)); break;
     }
     case 'queen': {
       // ĐỢT 10 — NỮ HOÀNG TỔ ONG (Imperial Hive Empress — Vỏ Kitin Sọc Vàng Óng & 4 Cánh Ong Gân Trong Suốt)
@@ -1328,12 +1944,26 @@ function animEnemy(e, dt) {
     }
   }
 
-  // Vỗ cánh cho quái khu vực & các Boss có cánh (Queen, Twin, Ultimate)
+  // Vỗ cánh đặc trưng theo ngoại hình từng Boss & từng Map (Dơi vỗ mạnh, Hạc uy nghiêm, Băng rung nhẹ, Quái thường...)
   if (P && P.wings && P.wings.length > 0 && e.type !== 'bee') {
-    const flapSpd = e.type === 'ultimate' ? 4.5 : e.type === 'queen' ? 28 : e.type === 'twinA' || e.type === 'twinB' ? 6 : e.type === 'tank' ? 8 : 22;
-    const amp = e.type === 'ultimate' ? 0.16 : e.type === 'twinA' || e.type === 'twinB' ? 0.14 : e.type === 'tank' ? 0.22 : 0.45;
+    const isCoreBoss = (e.type === 'ultimate' || e.type === 'boss');
+    const st = (P.ultForm && P.ultForm.style !== undefined) ? P.ultForm.style : 4;
+    const charging = (e.mode === 'charge' || e.charge > 0);
+    const flapSpd = isCoreBoss
+      ? ((st === 1 ? 8.8 : st === 2 ? 10.5 : st === 3 ? 5.6 : st === 0 ? 4.4 : 3.8) * (charging ? 1.85 : 1.0))
+      : (e.type === 'queen' ? 28 : e.type === 'twinA' || e.type === 'twinB' ? 6 : e.type === 'tank' ? 8 : 22);
+    const amp = isCoreBoss
+      ? ((st === 1 ? 0.34 : st === 2 ? 0.18 : st === 3 ? 0.24 : st === 0 ? 0.22 : 0.16) * (charging ? 1.35 : 1.0))
+      : (e.type === 'twinA' || e.type === 'twinB' ? 0.14 : e.type === 'tank' ? 0.22 : 0.45);
     for (let i = 0; i < P.wings.length; i++) {
-      P.wings[i].rotation.z = (i % 2 === 0 ? 1 : -1) * (0.16 + Math.sin(t * flapSpd + i * 0.4) * amp);
+      const sideSign = isCoreBoss ? (i < P.wings.length / 2 ? -1 : 1) : (i % 2 === 0 ? 1 : -1);
+      P.wings[i].rotation.z = sideSign * (0.14 + Math.sin(t * flapSpd + (i % 3) * 0.45) * amp);
+      if (isCoreBoss && charging) {
+        // Cụm cánh ép ngược nhẹ ra sau khi lao tới tạo cảm giác lướt gió thật!
+        P.wings[i].rotation.y = sideSign * 0.28;
+      } else if (isCoreBoss) {
+        P.wings[i].rotation.y *= 0.88;
+      }
     }
   }
 
@@ -1349,17 +1979,32 @@ function animEnemy(e, dt) {
     case 'tank':
       if (P.ring) P.ring.rotation.z += dt * 1.8;
       break;
-    case 'boss': case 'ultimate':
-      P.shell.rotation.y += dt * 0.6; P.shell.rotation.x += dt * 0.25; P.sats.rotation.y += dt * 1.4;
-      if (P.ringM) { P.ringM.position.set(e.m.position.x, 0.3, e.m.position.z); P.ringM.rotation.z += dt * 1.5; P.ringM.visible = e.m.visible; }
-      if (P.ring2) P.ring2.rotation.y -= dt * 2;
-      if (P.ophanim) { P.ophanim.rotation.x += dt * 1.1; P.ophanim.rotation.y += dt * 0.85; }
+    case 'boss': case 'ultimate': {
+      const st = (P.ultForm && P.ultForm.style !== undefined) ? P.ultForm.style : 4;
+      const rush = (e.mode === 'charge' || e.charge > 0) ? 2.4 : (e.mode === 'spiral' ? 1.8 : 1.0);
+      P.shell.rotation.y += dt * 0.7 * rush; P.shell.rotation.x += dt * 0.3 * rush;
+      P.sats.rotation.y += dt * (st === 1 ? 2.2 : st === 2 ? -1.8 : 1.5) * rush;
+      if (P.core) P.core.rotation.y += dt * (st === 0 ? 1.6 : 0.9) * rush;
+      if (P.ringM) { P.ringM.position.set(e.m.position.x, 0.3, e.m.position.z); P.ringM.rotation.z += dt * 1.5 * rush; P.ringM.visible = e.m.visible; }
+      if (P.ring2) P.ring2.rotation.y -= dt * 2.0 * rush;
+      if (P.ophanim) { P.ophanim.rotation.x += dt * 1.1 * rush; P.ophanim.rotation.y += dt * 0.85 * rush; }
+      if (P.extraSpin) {
+        if (st === 2) P.extraSpin.rotation.y += dt * 1.45 * rush; // Bông tuyết 6 cánh xoay ngang mặt hồ!
+        else P.extraSpin.rotation.z += dt * (e.type === 'ultimate' && (e.st || 1) === 3 ? 2.2 : 1.15) * rush;
+      }
+      if (P.tails && P.tails.length) {
+        for (let i = 0; i < P.tails.length; i++) {
+          P.tails[i].rotation.x = 0.24 + Math.sin(t * (4.2 * rush) + i * 0.7) * 0.26;
+        }
+      }
       if (e.type === 'ultimate') {
         const ph = e.st || 1;
-        e.mat.emissive.setHex(ph === 3 ? 0xff2020 : ph === 2 ? 0xffc04d : 0xff2a7a);
-        P.shell.material.opacity = e.inv ? 0.72 : 0.35;
+        const pCols = (P.ultForm && P.ultForm.phaseCols) ? P.ultForm.phaseCols : [0xff2a7a, 0xffc04d, 0xff2020];
+        e.mat.emissive.setHex(pCols[Math.min(2, ph - 1)]);
+        P.shell.material.opacity = e.inv ? 0.72 : 0.38;
       }
       break;
+    }
     case 'queen': {
       const op = e.stV = (e.stV || 0) + ((e.st ? 1 : 0) - (e.stV || 0)) * Math.min(1, dt * 6);
       P.plates.forEach(p => { p.position.z = 1.35 + op * 0.95; p.rotation.x = -op * 0.55; });
@@ -1452,7 +2097,7 @@ function spawnEnemy(type, x, z, spawnT = 0.45, o = {}) {
 function fireE(x, z, a, spd, size = 1, kind = null, col = null) {
   const b = EB.get();
   b.id = ++ebSeq;
-  b.m.position.set(x, 0.8, z);
+  b.m.position.set(x, 0.96, z);
   const realSpd = spd * (typeof diffCfg === 'function' ? diffCfg().spdMul : 1);
   b.v.set(Math.sin(a) * realSpd, 0, Math.cos(a) * realSpd);
   b.life = 6;

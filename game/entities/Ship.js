@@ -168,7 +168,7 @@ class Ship extends Entity {
     for (let i = 0; i < n; i++) {
       const a = base + (i - (n - 1) / 2) * step + rnd(-0.025, 0.025);
       const b = PB.get();
-      b.m.position.set(px + Math.sin(a) * 0.9, 0.65, pz + Math.cos(a) * 0.9);
+      b.m.position.set(px + Math.sin(a) * 0.9, 0.88, pz + Math.cos(a) * 0.9);
       b.v.set(Math.sin(a) * S.bspd, 0, Math.cos(a) * S.bspd);
       b.spd = S.bspd;
       b.life = 1.1;
@@ -179,11 +179,16 @@ class Ship extends Entity {
       b.id = visOnly ? 0 : ++bSeq;
 
       const vs = Math.pow(S.bsize, 0.6);
-      b.core.scale.set(vs * 0.8, vs * 0.8, vs * 2.6);
+      b.core.scale.set(vs * 0.95, vs * 0.95, vs * 3.0);
+      if (b.shell) {
+        b.shell.scale.set(vs * 1.15, vs * 1.15, vs * 3.3);
+        b.shell.material.color.setHex(this.colorHex);
+      }
+      if (b.halo) b.halo.scale.setScalar(1.38 * vs);
       b.m.rotation.y = a;
       b.gl.material.color.setHex(this.colorHex);
-      b.gl.scale.setScalar(1.05 * vs);
-      b.core.material.color.copy(lighten(this.colorHex, 0.3));
+      b.gl.scale.setScalar(1.48 * vs);
+      b.core.material.color.copy(lighten(this.colorHex, 0.72));
 
       if (!visOnly && typeof q === 'function') {
         q(['pb', b.id, this.id, r2(b.m.position.x), r2(b.m.position.z), r2(b.v.x), r2(b.v.z), r2(S.bsize)]);
@@ -191,9 +196,9 @@ class Ship extends Entity {
     }
 
     if (this.local) {
-      rawEmit(px + this.aim.x * 1.1, 0.65, pz + this.aim.z * 1.1, 0xffd28a, 3, 3, 0.15, 0.2, 0.35);
-      rawGlow(px + this.aim.x * 1.1, 0.65, pz + this.aim.z * 1.1, this.colorHex, 1.4, 0.06);
-      sfx.shoot(this.shipClass);
+      rawEmit(px + this.aim.x * 1.1, 0.88, pz + this.aim.z * 1.1, 0xffd28a, 3, 3, 0.15, 0.2, 0.35);
+      rawGlow(px + this.aim.x * 1.1, 0.88, pz + this.aim.z * 1.1, this.colorHex, 1.4, 0.06);
+      sfx.shoot(this.shipClass, S.rate);
     }
     this.recoil = 1;
   }

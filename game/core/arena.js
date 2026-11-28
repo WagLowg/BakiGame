@@ -49,7 +49,7 @@ const ARENA_THEMES = [
     rimPos: [-20, 12, 18],
     rimInt: 0.36,
     mobBulletKind: 'talisman',
-    mobBulletCol: 0xff5268
+    mobBulletCol: 0xff2b8a
   },
   {
     id: 'scarlet',
@@ -92,7 +92,7 @@ const ARENA_THEMES = [
     rimPos: [-18, 10, 22],
     rimInt: 0.32,
     mobBulletKind: 'needle',
-    mobBulletCol: 0xff2e58
+    mobBulletCol: 0xffcf33
   },
   {
     id: 'hakugyokurou',
@@ -135,7 +135,7 @@ const ARENA_THEMES = [
     rimPos: [20, 12, 18],
     rimInt: 0.30,
     mobBulletKind: 'crystal',
-    mobBulletCol: 0x45e0ff
+    mobBulletCol: 0xff3d9e
   },
   {
     id: 'bamboo',
@@ -178,7 +178,7 @@ const ARENA_THEMES = [
     rimPos: [-18, 12, 20],
     rimInt: 0.32,
     mobBulletKind: 'flame',
-    mobBulletCol: 0x48ffb8
+    mobBulletCol: 0xff9422
   },
   {
     id: 'boundary',
@@ -221,7 +221,7 @@ const ARENA_THEMES = [
     rimPos: [-20, 14, -18],
     rimInt: 0.40,
     mobBulletKind: 'star',
-    mobBulletCol: 0xc26bff
+    mobBulletCol: 0xffe445
   }
 ];
 
@@ -591,6 +591,7 @@ function getFloorRelief(x, z) {
 }
 
 const solidFloorMat = new THREE.MeshStandardMaterial({
+  color: 0xc2c2cc,
   map: themePBRMaps[0].map,
   bumpMap: themePBRMaps[0].bumpMap,
   bumpScale: 0.36,

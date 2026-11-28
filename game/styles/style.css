@@ -264,18 +264,20 @@ input[type=range]{width:100%;accent-color:var(--gold);height:24px;cursor:pointer
 .lobby-diff-badge{font:700 12px var(--mono);letter-spacing:.05em;color:var(--gold)}
 
 /* ---------- Xbox Gamepad Support UI & Focus Ring ---------- */
-.gp-wrap{display:grid;gap:10px;margin:0 auto;padding:12px 14px;width:100%;max-width:480px;background:rgba(20,9,38,.55);border:1px solid var(--line);border-radius:8px;backdrop-filter:blur(6px)}
-.gp-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
-.gp-tabs{display:flex;gap:6px}
-.gp-tab{all:unset;cursor:pointer;font:600 10px var(--mono);letter-spacing:.08em;padding:5px 9px;border-radius:4px;border:1px solid var(--line);color:var(--dim);background:rgba(13,6,24,.6);transition:all .15s}
+.gp-wrap{display:grid;justify-items:center;gap:12px;margin:0 auto;padding:14px 18px;width:100%;max-width:480px;background:rgba(20,9,38,.55);border:1px solid var(--line);border-radius:8px;backdrop-filter:blur(6px)}
+.gp-head{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;width:100%;padding-bottom:10px;border-bottom:1px solid rgba(255,255,255,.08)}
+.gp-tabs{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+.gp-tab{all:unset;cursor:pointer;font:600 10px var(--mono);letter-spacing:.08em;padding:5px 11px;border-radius:4px;border:1px solid var(--line);color:var(--dim);background:rgba(13,6,24,.6);transition:all .15s}
 .gp-tab:hover{color:var(--ink);border-color:var(--gold)}
 .gp-tab.active{background:rgba(47,224,208,.18);color:var(--teal);border-color:var(--teal);box-shadow:0 0 10px rgba(47,224,208,.25)}
-.gp-badge{font:600 10px var(--mono);letter-spacing:.08em;padding:4px 8px;border-radius:4px;border:1px solid var(--line);color:var(--dim);background:rgba(13,6,24,.6);white-space:nowrap}
+.gp-badge{font:600 10px var(--mono);letter-spacing:.08em;padding:4px 10px;border-radius:4px;border:1px solid var(--line);color:var(--dim);background:rgba(13,6,24,.6);white-space:nowrap}
 .gp-badge.connected{color:#7dff9a;border-color:#2fe078;background:rgba(47,224,120,.16);box-shadow:0 0 12px rgba(47,224,120,.3)}
 .gp-hint{display:inline-flex;align-items:center;justify-content:center;gap:7px;flex-wrap:wrap;font:600 12px var(--mono);letter-spacing:.08em;color:var(--teal);text-shadow:0 0 10px rgba(47,224,208,.4)}
 .gp-hint[hidden]{display:none}
-.ctrl-xbox{align-items:center;row-gap:8px}
-.gp-keys{display:inline-flex;align-items:center;justify-content:flex-end;gap:5px;justify-self:end}
+.gp-wrap .ctrl{width:100%;max-width:410px;margin:0 auto;grid-template-columns:156px 1fr;align-items:center;gap:9px 16px}
+.gp-wrap .ctrl kbd{justify-self:center}
+.ctrl-xbox{align-items:center;row-gap:9px}
+.gp-keys{display:inline-flex;align-items:center;justify-content:center;gap:5px;justify-self:center;width:100%}
 .gp-sep{font:600 11px var(--mono);color:rgba(255,255,255,.35)}
 .gp-svg{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;color:var(--teal);filter:drop-shadow(0 0 6px rgba(47,224,208,.35))}
 .gp-svg.sm{width:20px;height:20px}

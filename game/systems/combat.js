@@ -96,12 +96,41 @@ function kill(e) {
   }
 
   if (e.t.xp > 0) {
-    const n = Math.min(boss ? 24 : Math.ceil(e.t.xp), boss ? 24 : 5), val = e.t.xp * (1 + G.wave * 0.05) / n;
-    for (let i = 0; i < n; i++) {
-      const g = GM.get();
-      g.m.position.set(p.x, 0.5, p.z);
-      g.v.set(rnd(-1, 1), 0, rnd(-1, 1)).normalize().multiplyScalar(rnd(2, boss ? 14 : 5));
-      g.val = val; g.t = Math.random() * 5;
+    const totalXp = e.t.xp * (1 + G.wave * 0.05);
+    let activeGems = 0;
+    for (let i = 0; i < GM.items.length; i++) if (GM.items[i].on) activeGems++;
+
+    // Tự động gộp kinh nghiệm vào tinh thể gần nhất khi sàn đã đông (>= 48 viên) để tránh ngập màn hình ở các màn sau!
+    if (!boss && activeGems >= 48) {
+      let best = null, bestD2 = 16;
+      for (let i = 0; i < GM.items.length; i++) {
+        const it = GM.items[i];
+        if (!it.on) continue;
+        const dx = it.m.position.x - p.x, dz = it.m.position.z - p.z;
+        const d2 = dx * dx + dz * dz;
+        if (d2 < bestD2) { bestD2 = d2; best = it; }
+      }
+      if (best) {
+        best.val += totalXp;
+        const sc = Math.min(1.32, 0.95 + Math.log10(1 + best.val) * 0.18);
+        best.m.scale.set(sc, sc * 0.76, sc);
+      } else {
+        const g = GM.get();
+        g.m.position.set(p.x, 0.24, p.z);
+        g.m.scale.set(1.08, 0.82, 1.08);
+        g.v.set(rnd(-1, 1), 0, rnd(-1, 1)).normalize().multiplyScalar(rnd(2, 4.5));
+        g.val = totalXp; g.t = Math.random() * 5;
+      }
+    } else {
+      const maxDrop = boss ? 14 : (activeGems >= 28 ? 2 : 4);
+      const n = Math.min(maxDrop, Math.max(1, Math.ceil(e.t.xp))), val = totalXp / n;
+      for (let i = 0; i < n; i++) {
+        const g = GM.get();
+        g.m.position.set(p.x, 0.24, p.z);
+        g.m.scale.set(0.95, 0.72, 0.95);
+        g.v.set(rnd(-1, 1), 0, rnd(-1, 1)).normalize().multiplyScalar(rnd(2, boss ? 12 : 4.5));
+        g.val = val; g.t = Math.random() * 5;
+      }
     }
   }
 
@@ -111,7 +140,7 @@ function kill(e) {
       s.kx = rnd(-6, 6); s.kz = rnd(-6, 6);
     }
   }
-  if (e.type === 'decoy') spray(p.x, p.z, 8, 7, Math.random(), 0.9, 'flame', 0xb87bff);
+  if (e.type === 'decoy') spray(p.x, p.z, 8, 7.2, Math.random(), 1.05, 'scythe', [0xd966ff, 0xff52b8]);
   if (e.type === 'mine') { e.dead = false; mineBoom(e); }
   if (e.type === 'thief') thiefRestore(e);
   if (e.lastBoom > 0) pendingBoom.push({ x: p.x, z: p.z, r: 2.2 + e.lastBoom * 0.8, dmg: e.lastDmg * (0.9 + 0.5 * e.lastBoom), boom: e.lastBoom, src: e.lastDmg });
@@ -230,21 +259,26 @@ function shoot(s, vis) {
   for (let i = 0; i < n; i++) {
     const a = base + (i - (n - 1) / 2) * step + rnd(-0.025, 0.025);
     const b = PB.get();
-    b.m.position.set(px + Math.sin(a) * 0.9, 0.65, pz + Math.cos(a) * 0.9);
+    b.m.position.set(px + Math.sin(a) * 0.9, 0.88, pz + Math.cos(a) * 0.9);
     b.v.set(Math.sin(a) * S.bspd, 0, Math.cos(a) * S.bspd); b.spd = S.bspd;
     b.life = 1.1; b.pierce = S.pierce; b.hit.clear(); b.r = 0.22 * S.bsize; b.owner = s.id; b.id = vis ? 0 : ++bSeq;
     const vs = Math.pow(S.bsize, 0.6);
-    b.core.scale.set(vs * 0.8, vs * 0.8, vs * 2.6);
+    b.core.scale.set(vs * 0.95, vs * 0.95, vs * 3.0);
+    if (b.shell) {
+      b.shell.scale.set(vs * 1.15, vs * 1.15, vs * 3.3);
+      b.shell.material.color.setHex(col);
+    }
+    if (b.halo) b.halo.scale.setScalar(1.38 * vs);
     b.m.rotation.y = a;
     b.gl.material.color.setHex(col);
-    b.gl.scale.setScalar(1.05 * vs);
-    b.core.material.color.copy(lighten(col, 0.3));
+    b.gl.scale.setScalar(1.48 * vs);
+    b.core.material.color.copy(lighten(col, 0.72));
     if (!vis && typeof q === 'function') q(['pb', b.id, s.id, r2(b.m.position.x), r2(b.m.position.z), r2(b.v.x), r2(b.v.z), r2(S.bsize)]);
   }
   if (s.local) {
-    rawEmit(px + s.aim.x * 1.1, 0.65, pz + s.aim.z * 1.1, 0xffd28a, 3, 3, 0.15, 0.2, 0.35);
-    rawGlow(px + s.aim.x * 1.1, 0.65, pz + s.aim.z * 1.1, col, 1.4, 0.06);
-    sfx.shoot(s.shipClass);
+    rawEmit(px + s.aim.x * 1.1, 0.88, pz + s.aim.z * 1.1, 0xffd28a, 3, 3, 0.15, 0.2, 0.35);
+    rawGlow(px + s.aim.x * 1.1, 0.88, pz + s.aim.z * 1.1, col, 1.4, 0.06);
+    sfx.shoot(s.shipClass, S.rate);
   }
   s.recoil = 1;
 }
@@ -344,7 +378,7 @@ function spawnFeatherBarrage(s, count, spread, spd, col, pierce = 4, bsize = 1.6
     const b = PB.get();
     b.m.position.set(
       px + rx * wingOffset + Math.sin(a) * 0.8,
-      0.68,
+      0.90,
       pz + rz * wingOffset + Math.cos(a) * 0.8
     );
     b.v.set(Math.sin(a) * spd, 0, Math.cos(a) * spd);
@@ -357,11 +391,16 @@ function spawnFeatherBarrage(s, count, spread, spd, col, pierce = 4, bsize = 1.6
     b.id = ++bSeq;
 
     const vs = Math.pow(bsize, 0.65);
-    b.core.scale.set(vs * 1.1, vs * 0.9, vs * 3.2);
+    b.core.scale.set(vs * 1.22, vs * 1.05, vs * 3.5);
+    if (b.shell) {
+      b.shell.scale.set(vs * 1.42, vs * 1.25, vs * 3.8);
+      b.shell.material.color.setHex(col);
+    }
+    if (b.halo) b.halo.scale.setScalar(1.65 * vs);
     b.m.rotation.y = a;
     b.gl.material.color.setHex(col);
-    b.gl.scale.setScalar(1.25 * vs);
-    b.core.material.color.copy(lighten(col, 0.45));
+    b.gl.scale.setScalar(1.65 * vs);
+    b.core.material.color.copy(lighten(col, 0.78));
   }
 }
 

@@ -171,7 +171,8 @@ function controlLocal(dt) {
     let rz = pp.z + s.aim.z * 7;
     const rl = Math.hypot(rx, rz);
     if (rl > RA - 0.6) { rx *= (RA - 0.6) / rl; rz *= (RA - 0.6) / rl; }
-    reticle.position.set(rx, 0.05, rz);
+    const ry = Math.max(0.45, (typeof getFloorRelief === 'function' ? getFloorRelief(rx, rz) : 0) + 0.36);
+    reticle.position.set(rx, ry, rz);
   } else if (isTouch) {
     const t = sticks.R;
     if (t.id !== null && Math.hypot(t.x, t.y) > 0.2) {
@@ -202,14 +203,17 @@ function controlLocal(dt) {
         firing = autoFire && !ovl;
       }
     }
-    reticle.position.set(pp.x + s.aim.x * 6, 0.05, pp.z + s.aim.z * 6);
+    const tx = pp.x + s.aim.x * 6, tz = pp.z + s.aim.z * 6;
+    const ty = Math.max(0.45, (typeof getFloorRelief === 'function' ? getFloorRelief(tx, tz) : 0) + 0.36);
+    reticle.position.set(tx, ty, tz);
   } else {
     ndc.set(mouse.x / innerWidth * 2 - 1, -(mouse.y / innerHeight) * 2 + 1);
     ray.setFromCamera(ndc, cam);
     if (ray.ray.intersectPlane(aimPlane, aimPt)) {
       tmp.set(aimPt.x - pp.x, 0, aimPt.z - pp.z);
       if (tmp.lengthSq() > 0.04) s.aim.copy(tmp.normalize());
-      reticle.position.set(aimPt.x, 0.05, aimPt.z);
+      const ay = Math.max(0.45, (typeof getFloorRelief === 'function' ? getFloorRelief(aimPt.x, aimPt.z) : 0) + 0.36);
+      reticle.position.set(aimPt.x, ay, aimPt.z);
     }
   }
 
@@ -582,9 +586,9 @@ function update(dt) {
       const f = Math.pow(0.05, dt); g.v.x *= f; g.v.z *= f;
     }
     p.x += g.v.x * dt; p.z += g.v.z * dt;
-    p.y = 0.45 + Math.sin(g.t * 4) * 0.12; g.m.rotation.y += dt * 3;
-    if (state === 'play' && d < 0.9) {
-      GM.free(g); gainXp(g.val); snd('pick'); emit(p.x, p.y, p.z, 0x6dffd6, 3, 2.5, 0.25);
+    p.y = 0.24 + Math.sin(g.t * 3.2) * 0.05; g.m.rotation.y += dt * 2.2;
+    if (state === 'play' && d < 0.95) {
+      GM.free(g); gainXp(g.val); snd('pick'); emit(p.x, p.y, p.z, 0x3ec4a4, 2, 2.0, 0.2);
     }
   }
 }
@@ -634,7 +638,7 @@ function guestUpdate(dt) {
   }
   for (const g of GM.items) {
     if (!g.on) continue;
-    g.t += dt; g.m.position.y = 0.45 + Math.sin(g.t * 4) * 0.12; g.m.rotation.y += dt * 3;
+    g.t += dt; g.m.position.y = 0.24 + Math.sin(g.t * 3.2) * 0.05; g.m.rotation.y += dt * 2.2;
   }
 }
 
