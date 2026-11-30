@@ -130,6 +130,56 @@ function finishLevel() {
   else { state = 'play'; clock.getDelta(); }
 }
 
+function renderMobileUpgrades() {
+  const list = me ? U.filter(u => me.upg[u.id] > 0) : [];
+  const totalLv = list.reduce((acc, u) => acc + (me.upg[u.id] || 0), 0);
+
+  const wrap = $('mobUpgWrap');
+  const btn = $('mobUpgBtn');
+  const pop = $('mobUpgPop');
+  if (wrap && btn && pop) {
+    if (!list.length) {
+      wrap.hidden = true;
+      pop.hidden = true;
+      btn.setAttribute('aria-expanded', 'false');
+    } else {
+      wrap.hidden = false;
+      const open = !pop.hidden;
+      btn.textContent = `⚡ ${totalLv} NÂNG CẤP ${open ? '▴' : '▾'}`;
+      pop.innerHTML = list.map(u => {
+        const lv = me.upg[u.id];
+        const maxd = lv >= u.max ? ' max' : '';
+        return `<div class="mob-upg-row${maxd}"><b>${u.g}</b><span>${u.n}</span><em>${lv}/${u.max}</em></div>`;
+      }).join('');
+    }
+  }
+
+  const lvlUpg = $('lvlUpg');
+  if (lvlUpg) {
+    if (!list.length) {
+      lvlUpg.hidden = true;
+      lvlUpg.innerHTML = '';
+    } else {
+      lvlUpg.hidden = false;
+      lvlUpg.innerHTML = `<span class="mob-upg-cap">ĐÃ NÂNG:</span>` + list.map(u => `<span class="chip"><b>${u.g}</b>${me.upg[u.id]}</span>`).join('');
+    }
+  }
+
+  const pauseUpg = $('pauseUpg');
+  if (pauseUpg) {
+    if (!list.length) {
+      pauseUpg.hidden = true;
+      pauseUpg.innerHTML = '';
+    } else {
+      pauseUpg.hidden = false;
+      pauseUpg.innerHTML = `<div class="lab" style="margin-bottom:6px">NÂNG CẤP ĐÃ CHỌN (${totalLv})</div><div class="mob-upg-grid">` +
+        list.map(u => `<div class="mob-upg-row${me.upg[u.id] >= u.max ? ' max' : ''}"><b>${u.g}</b><span>${u.n}</span><em>${me.upg[u.id]}/${u.max}</em></div>`).join('') +
+        `</div>`;
+    }
+  }
+}
+
 function chips() {
   $('chips').innerHTML = me ? U.filter(u => me.upg[u.id]).map(u => `<span class="chip"><b>${u.g}</b>${me.upg[u.id]}</span>`).join('') : '';
+  renderMobileUpgrades();
 }

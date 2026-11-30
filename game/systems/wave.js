@@ -6,7 +6,15 @@
 
 const crew = () => Math.max(1, ships.size);
 const loopMul = () => 1 + Math.floor(((G ? G.wave : 1) - 1) / 100) * 1.5;
-const bossScale = () => (1 + 0.16 * ((G ? G.wave : 1) - 1)) * (1 + 0.45 * (crew() - 1)) * loopMul() * (typeof diffCfg === 'function' ? diffCfg().hpMul : 1);
+// Hệ số tăng máu lũy tiến sau Đợt 10 để cân bằng với sát thương nâng cấp cuối trận
+function lateWaveHpMul(isBoss = false) {
+  const w = G ? G.wave : 1;
+  if (w <= 10) return 1;
+  const extra = w - 10;
+  const step = isBoss ? 1.015 : 1.03; // Quái thường +3%/màn (lũy tiến), Boss +1.5%/màn để giữ độ công bằng ở chế độ Khó/Siêu Khó
+  return Math.pow(step, Math.min(extra, 90)) * (extra > 90 ? 1 + (extra - 90) * (isBoss ? 0.02 : 0.04) : 1);
+}
+const bossScale = () => (1 + 0.16 * ((G ? G.wave : 1) - 1)) * lateWaveHpMul(true) * (1 + 0.45 * (crew() - 1)) * loopMul() * (typeof diffCfg === 'function' ? diffCfg().hpMul : 1);
 
 function spawnPoint(slot, n) {
   if (n <= 1) return [0, 0];

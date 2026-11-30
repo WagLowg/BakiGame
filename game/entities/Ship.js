@@ -254,7 +254,9 @@ class Ship extends Entity {
     if (this.ult < this.maxUlt || this.ultActive > 0 || this.ultCooldown > 0) return;
     this.ult = 0;
     this.ultActive = this.ultDuration;
-    this.ultCooldown = this.ultDuration + 3.0;
+    const curW = (typeof G !== 'undefined' && G) ? G.wave : 1;
+    const extraRest = curW > 10 ? Math.min(4.0, (curW - 10) * 0.15) : 0;
+    this.ultCooldown = this.ultDuration + 4.0 + extraRest;
     this.ultTimer = 0.05;
     this.inv = this.ultDuration;
     if (sfx.ult) sfx.ult(this.shipClass);

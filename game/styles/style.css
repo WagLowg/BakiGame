@@ -408,9 +408,68 @@ body.is-touch #tr .icon{
 }
 body.is-touch #tr .icon:active{transform:scale(0.9);border-color:var(--gold);background:rgba(36,18,64,.95)}
 
-/* 5. Thanh Boss (#boss): Header Boss gọn sắc nét, không bao giờ đè lên #tl/#bl/#tr */
+/* Mặc định ẩn widget nâng cấp mobile trên PC -> 0% ảnh hưởng giao diện PC */
+#mobUpgWrap,#lvlUpg,#pauseUpg{display:none}
+body.is-touch.in-play #mobUpgWrap:not([hidden]){
+  display:grid;gap:5px;justify-items:start;
+  top:calc(105px + var(--vtop,0px) + env(safe-area-inset-top,0px));
+  left:max(10px,env(safe-area-inset-left,0px));
+  pointer-events:auto;z-index:9;
+}
+body.is-touch #mobUpgBtn{
+  all:unset;box-sizing:border-box;cursor:pointer;
+  font:700 9.5px var(--mono);letter-spacing:.08em;
+  color:var(--gold);
+  background:rgba(14,7,30,.82);
+  border:1px solid rgba(255,192,77,.42);
+  border-radius:999px;
+  padding:4px 9px;
+  box-shadow:0 3px 10px rgba(0,0,0,.4);
+  touch-action:manipulation;
+}
+body.is-touch #mobUpgBtn:active{transform:scale(0.95);background:rgba(36,18,64,.95)}
+body.is-touch #mobUpgPop{
+  display:grid;gap:4px;
+  width:min(228px,66vw);max-height:36vh;overflow-y:auto;
+  padding:7px 8px;
+  background:rgba(12,6,26,.92);
+  border:1px solid rgba(170,140,255,.38);
+  border-radius:10px;
+  box-shadow:0 8px 24px rgba(0,0,0,.6);
+  touch-action:pan-y;-webkit-overflow-scrolling:touch;
+}
+body.is-touch .mob-upg-row{
+  display:grid;grid-template-columns:36px 1fr auto;align-items:center;gap:6px;
+  font:600 10px var(--body);color:var(--ink);
+  padding:3px 6px;border-radius:6px;
+  background:rgba(255,255,255,.04);border:1px solid rgba(170,140,255,.16);
+  text-align:left;
+}
+body.is-touch .mob-upg-row b{font:700 10px var(--mono);color:var(--gold);letter-spacing:.04em}
+body.is-touch .mob-upg-row span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body.is-touch .mob-upg-row em{font:600 10px var(--mono);font-style:normal;color:var(--teal)}
+body.is-touch .mob-upg-row.max{border-color:rgba(255,192,77,.45);background:rgba(255,192,77,.09)}
+body.is-touch .mob-upg-row.max em{color:var(--gold)}
+
+body.is-touch #lvlUpg:not([hidden]){
+  display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px;
+  max-height:54px;overflow-y:auto;padding:4px 6px;
+  background:rgba(14,7,30,.65);border:1px solid rgba(170,140,255,.24);border-radius:8px;
+}
+body.is-touch .mob-upg-cap{font:700 9px var(--mono);color:var(--dim);letter-spacing:.08em;margin-right:2px}
+body.is-touch #pauseUpg:not([hidden]){
+  display:block;width:100%;max-width:340px;margin:0 auto;
+  padding:8px 10px;background:rgba(14,7,30,.72);
+  border:1px solid rgba(170,140,255,.28);border-radius:10px;
+}
+body.is-touch .mob-upg-grid{
+  display:grid;grid-template-columns:1fr;gap:4px;
+  max-height:24vh;overflow-y:auto;
+}
+
+/* 5. Thanh Boss (#boss): Header Boss gọn sắc nét, không bao giờ đè lên #tl/#bl/#tr/#mobUpgWrap */
 body.is-touch #boss{
-  top:calc(112px + var(--vtop,0px) + env(safe-area-inset-top,0px));
+  top:calc(134px + var(--vtop,0px) + env(safe-area-inset-top,0px));
   bottom:auto;left:50%;right:auto;transform:translateX(-50%);
   width:min(320px,calc(100vw - 24px));
   gap:4px;
@@ -510,6 +569,9 @@ body.is-touch .stick i{left:36px;top:36px;width:40px;height:40px}
     top:calc(52px + var(--vtop,0px) + env(safe-area-inset-top,0px));
     width:min(144px,26vw);
     padding:4px 7px;
+  }
+  body.is-touch.in-play #mobUpgWrap:not([hidden]){
+    top:calc(86px + var(--vtop,0px) + env(safe-area-inset-top,0px));
   }
   body.is-touch #tr{top:calc(7px + var(--vtop,0px) + env(safe-area-inset-top,0px));gap:5px}
   body.is-touch #tr .icon{width:32px;height:32px;font-size:12px}

@@ -40,6 +40,10 @@
   <div id="buffBadge" hidden></div>
   <div id="revStatus" hidden></div>
 </div>
+<div class="hud" id="mobUpgWrap" hidden>
+  <button type="button" id="mobUpgBtn" aria-expanded="false">⚡ 0 NÂNG CẤP ▾</button>
+  <div id="mobUpgPop" hidden></div>
+</div>
 <div class="hud" id="tr" hidden>
   <button class="icon" id="bgmNextBtn" type="button" title="Đổi bài nhạc" aria-label="Đổi bài nhạc">⏭</button>
   <button class="icon" id="muteBtn" type="button">ÂM: BẬT</button>
@@ -337,6 +341,7 @@
 <div class="screen" id="lvl" hidden>
   <div class="cab">
     <h3>LÊN CẤP <span id="lvlN"></span></h3>
+    <div class="mob-upg-strip" id="lvlUpg" hidden></div>
     <div class="cards" id="cards"></div>
     <div class="gp-hint" id="lvlGpHint" hidden>
       <span class="gp-svg sm"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M10.5 3.5h7v7h7v7h-7v7h-7v-7h-7v-7h7z" fill="rgba(255,255,255,.12)" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="14" cy="14" r="2.2" fill="currentColor"/></svg></span>
@@ -354,6 +359,7 @@
 <div class="screen" id="pause" hidden>
   <div class="cab">
     <h1 class="logo" id="pauseT" style="font-size:clamp(40px,10vw,72px)">TẠM DỪNG</h1>
+    <div class="mob-upg-panel" id="pauseUpg" hidden></div>
     <button class="btn" id="resumeBtn" type="button">Tiếp tục</button>
     <button class="ghost" id="pauseSet" type="button">CÀI ĐẶT</button>
     <button class="ghost" id="quitBtn" type="button">VỀ MENU</button>

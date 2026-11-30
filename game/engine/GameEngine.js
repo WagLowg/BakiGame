@@ -177,7 +177,10 @@ class GameEngine {
     const inPlay = state === 'play' && !ovl;
     if (document.body.classList.contains('in-play') !== inPlay) {
       document.body.classList.toggle('in-play', inPlay);
-      if (!inPlay && typeof clearTouchSticks === 'function') clearTouchSticks();
+      if (!inPlay) {
+        if (typeof clearTouchSticks === 'function') clearTouchSticks();
+        if (typeof closeMobUpgPop === 'function') closeMobUpgPop();
+      }
     }
 
     const gpReticle = typeof GamepadCtrl !== 'undefined' && GamepadCtrl.active;

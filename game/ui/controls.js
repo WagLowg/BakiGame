@@ -156,6 +156,7 @@ function positionStickKnob(s, kx, ky) {
 canvas.addEventListener('touchstart', e => {
   e.preventDefault();
   audio();
+  if (typeof closeMobUpgPop === 'function') closeMobUpgPop();
   if (typeof GamepadCtrl !== 'undefined' && GamepadCtrl.active) {
     GamepadCtrl.active = false;
     document.body.classList.remove('gp-active');
@@ -302,6 +303,35 @@ if ($('autoBtn')) {
     e.stopPropagation();
     toggleTouchAuto();
   });
+}
+
+/* ---------- Nút Xem Nâng Cấp Gọn cho Mobile (tự đóng khi chạm lại canvas) ---------- */
+function closeMobUpgPop() {
+  const pop = $('mobUpgPop'), btn = $('mobUpgBtn');
+  if (!pop || pop.hidden) return;
+  pop.hidden = true;
+  if (btn) {
+    btn.setAttribute('aria-expanded', 'false');
+    btn.textContent = btn.textContent.replace('▴', '▾');
+  }
+}
+if ($('mobUpgBtn')) {
+  const toggleMobUpg = e => {
+    e.preventDefault();
+    e.stopPropagation();
+    const pop = $('mobUpgPop'), btn = $('mobUpgBtn');
+    if (!pop || !btn) return;
+    const willOpen = pop.hidden;
+    pop.hidden = !willOpen;
+    btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+    btn.textContent = btn.textContent.replace(/[▾▴]/, willOpen ? '▴' : '▾');
+    mobileVibe(10);
+  };
+  $('mobUpgBtn').addEventListener('touchstart', toggleMobUpg, { passive: false });
+  $('mobUpgBtn').addEventListener('click', e => { e.stopPropagation(); toggleMobUpg(e); });
+}
+if ($('mobUpgPop')) {
+  $('mobUpgPop').addEventListener('touchstart', e => e.stopPropagation(), { passive: true });
 }
 
 /* ---------- Nút Đổi nhạc & Toàn màn hình trên HUD ---------- */
