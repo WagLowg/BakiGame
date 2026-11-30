@@ -18,9 +18,11 @@ class Enemy extends Entity {
     // Tính toán chỉ số máu theo Đợt, Số người chơi và Cấp độ khó (Difficulty scaling)
     const c = typeof crew === 'function' ? crew() : 1;
     const df = typeof diffCfg === 'function' ? diffCfg() : { hpMul: 1, spdMul: 1 };
+    const lateMob = typeof lateWaveHpMul === 'function' ? lateWaveHpMul(false) : 1;
+    const lateBoss = typeof lateWaveHpMul === 'function' ? lateWaveHpMul(true) : 1;
     const sc = (this.t.boss || this.t.part
-      ? (type === 'boss' ? (1 + 0.7 * (G.wave / 5 - 1)) * (1 + 0.35 * (c - 1)) : (typeof bossScale === 'function' ? bossScale() : 1))
-      : (1 + 0.14 * (G.wave - 1)) * (1 + 0.35 * (c - 1))) * (df.hpMul || 1);
+      ? (type === 'boss' ? (1 + 0.7 * (G.wave / 5 - 1)) * lateBoss * (1 + 0.35 * (c - 1)) : (typeof bossScale === 'function' ? bossScale() : 1))
+      : (1 + 0.14 * (G.wave - 1)) * lateMob * (1 + 0.35 * (c - 1))) * (df.hpMul || 1);
 
     this.hp = options.hp || this.t.hp * sc;
     this.max = options.max || this.hp;

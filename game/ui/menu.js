@@ -130,6 +130,24 @@ function showOver(d) {
 }
 
 /* ---------- Bảng xếp hạng Vua Trò Chơi ---------- */
+let sessionName = lsGet(KEY.name) || '';
+function getSavedName() { return sessionName || lsGet(KEY.name) || ''; }
+function setSavedName(n) {
+  const clean = String(n || '').trim().slice(0, 14);
+  sessionName = clean;
+  if (clean) lsSet(KEY.name, clean);
+}
+
+// Giữ máy chủ Render luôn tỉnh khi đang chơi solo dài qua link web (tránh ngủ đông sau 15 phút làm lỗi ghi danh)
+if (typeof Net !== 'undefined' && Net.available()) {
+  setInterval(() => {
+    if (typeof document !== 'undefined' && document.hidden) return;
+    if (typeof state !== 'undefined' && ['play', 'levelup', 'pause'].includes(state)) {
+      fetch('/api/ping', { cache: 'no-store' }).catch(() => {});
+    }
+  }, 4 * 60 * 1000);
+}
+
 function localBoard() { try { return JSON.parse(lsGet(KEY.board) || '[]'); } catch (e) { return []; } }
 function saveLocal(entry) {
   const l = localBoard(); l.push(entry);
@@ -149,22 +167,42 @@ async function fetchBoard() {
   return { top: localBoard(), server: false };
 }
 
-async function submitScore(entry) {
+async function submitScore(entry, onRetryStatus) {
   const localRank = saveLocal(Object.assign({}, entry, { date: new Date().toISOString().slice(0, 10) }));
   if (typeof Net !== 'undefined' && Net.available()) {
-    try {
-      const r = await fetch('/api/scores', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(entry) });
-      const j = await r.json();
-      if (r.ok) return { rank: j.rank, server: true, top: j.top };
-      return { error: j.error || 'Không gửi được điểm.' };
-    } catch (e) {
-      return { error: 'Không gửi được điểm lên máy chủ.' };
+    const maxAttempts = 3;
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      try {
+        const r = await fetch('/api/scores', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(entry)
+        });
+        const raw = await r.text();
+        let j = {};
+        try { j = raw ? JSON.parse(raw) : {}; } catch (_) {}
+        if (r.ok) return { rank: j.rank, server: true, top: j.top };
+        // Nếu Render đang khởi động lại (502/503/504) -> tự động thử lại
+        if ([502, 503, 504].includes(r.status) && attempt < maxAttempts) {
+          if (typeof onRetryStatus === 'function') onRetryStatus(`Máy chủ đang khởi động lại, thử gửi lần ${attempt + 1}/${maxAttempts}…`);
+          await new Promise(res => setTimeout(res, 2500));
+          continue;
+        }
+        return { error: j.error || `Không gửi được điểm (mã ${r.status}).`, retryable: r.status >= 500 || r.status === 429 };
+      } catch (e) {
+        if (attempt < maxAttempts) {
+          if (typeof onRetryStatus === 'function') onRetryStatus(`Đang kết nối lại máy chủ (${attempt + 1}/${maxAttempts})…`);
+          await new Promise(res => setTimeout(res, 2500));
+          continue;
+        }
+        return { error: 'Không kết nối được máy chủ (đã lưu kỷ lục cục bộ).', retryable: true };
+      }
     }
   }
   return { rank: localRank, server: false };
 }
 
-function teamName() { return NET.mode === 'host' ? NET.roster.map(r => r[1]).join(' & ').slice(0, 40) : cleanName(lsGet(KEY.name)); }
+function teamName() { return NET.mode === 'host' ? NET.roster.map(r => r[1]).join(' & ').slice(0, 40) : cleanName(getSavedName()); }
 function rankText(res) {
   if (res.error) return res.error;
   if (!res.rank) return 'Chưa lọt vào top 100 · cố lên lần sau!';
@@ -172,27 +210,53 @@ function rankText(res) {
   return 'Hạng <b>#' + res.rank + '</b> trên bảng Vua trò chơi' + (res.server ? '' : ' (trên máy này)');
 }
 
-async function autoSubmit(d) {
+let submittingScore = false;
+async function autoSubmit(d, overrideName) {
   const solo = NET.mode === 'solo';
-  if (solo && !lsGet(KEY.name)) {
-    $('saveRow').hidden = false; $('saveName').value = '';
+  if (overrideName) setSavedName(overrideName);
+  const savedName = getSavedName();
+  if (solo && !savedName) {
+    $('saveRow').hidden = false;
+    $('saveName').value = '';
+    $('saveBtn').textContent = 'Ghi danh';
+    $('saveBtn').disabled = false;
     $('rankMsg').textContent = 'Nhập tên để ghi danh lên bảng Vua trò chơi';
     return;
   }
+  if (submittingScore) return;
+  submittingScore = true;
+  $('saveBtn').disabled = true;
   $('rankMsg').textContent = 'Đang ghi danh…';
-  const res = await submitScore({ name: teamName(), score: d.score, wave: d.wave, level: d.level, kills: d.kills, team: solo ? 1 : NET.roster.length, wins: d.wins });
-  const txt = rankText(res);
-  $('rankMsg').innerHTML = txt;
-  if (NET.mode === 'host' && typeof Net !== 'undefined') Net.send({ t: 'rank', txt });
+  try {
+    const res = await submitScore(
+      { name: teamName(), score: d.score, wave: d.wave, level: d.level, kills: d.kills, team: solo ? 1 : NET.roster.length, wins: d.wins },
+      msg => { $('rankMsg').textContent = msg; }
+    );
+    const txt = rankText(res);
+    $('rankMsg').innerHTML = txt;
+    if (res.error && solo) {
+      // Nếu lỗi tạm thời (mạng / rate limit / Render thức dậy) -> hiện lại nút để người chơi bấm gửi lại được ngay
+      $('saveRow').hidden = false;
+      $('saveName').value = savedName;
+      $('saveBtn').textContent = 'Thử lại';
+      $('saveBtn').disabled = false;
+    } else if (!res.error) {
+      $('saveRow').hidden = true;
+      loadKing();
+    }
+    if (NET.mode === 'host' && typeof Net !== 'undefined') Net.send({ t: 'rank', txt });
+  } finally {
+    submittingScore = false;
+  }
 }
 
 $('saveBtn').addEventListener('click', async () => {
   const n = $('saveName').value.trim();
   if (!n) { $('saveName').focus(); return; }
-  lsSet(KEY.name, n.slice(0, 14));
-  $('nameIn').value = n.slice(0, 14);
+  setSavedName(n);
+  if ($('nameIn')) $('nameIn').value = getSavedName();
   $('saveRow').hidden = true;
-  if (lastRun) autoSubmit(lastRun);
+  if (lastRun) autoSubmit(lastRun, n);
 });
 
 async function loadKing() {

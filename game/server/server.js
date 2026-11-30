@@ -135,8 +135,16 @@ async function loadScores() {
 async function saveScores(list) {
   cache = list;
   const raw = JSON.stringify(list);
-  if (storage === 'upstash') await upstash(['SET', SCORES_KEY, raw]);
-  else await fs.promises.writeFile(SCORES_FILE, raw);
+  if (storage === 'upstash') {
+    await upstash(['SET', SCORES_KEY, raw]);
+  } else {
+    try {
+      await fs.promises.writeFile(SCORES_FILE, raw);
+    } catch (e) {
+      // Nếu host khóa quyền ghi đĩa tạm thời (EROFS/EACCES), vẫn giữ bảng điểm trong bộ nhớ RAM thay vì báo lỗi 500
+      console.warn('Không ghi được scores.json, tạm lưu trên RAM:', e.message);
+    }
+  }
 }
 
 // ghi lần lượt để hai người gửi cùng lúc không đè lên nhau
@@ -165,8 +173,7 @@ async function handleScores(req, res) {
   if (req.method !== 'POST') return sendJson(res, 405, { error: 'Không hỗ trợ.' });
 
   const ip = clientIp(req), now = Date.now();
-  if (now - (lastPost.get(ip) || 0) < 8000) return sendJson(res, 429, { error: 'Gửi điểm quá nhanh, thử lại sau vài giây.' });
-  lastPost.set(ip, now);
+  if (now - (lastPost.get(ip) || 0) < 3000) return sendJson(res, 429, { error: 'Gửi điểm quá nhanh, thử lại sau vài giây.' });
 
   let b;
   try { b = JSON.parse(await readBody(req)); } catch { return sendJson(res, 400, { error: 'Dữ liệu không hợp lệ.' }); }
@@ -176,7 +183,10 @@ async function handleScores(req, res) {
   if (!name) return sendJson(res, 400, { error: 'Thiếu tên.' });
   if (!Number.isFinite(score) || score < 0 || !Number.isFinite(wave) || wave < 1 || wave > 100000)
     return sendJson(res, 400, { error: 'Điểm không hợp lệ.' });
-  if (score > wave * 25000 + 200000) return sendJson(res, 400, { error: 'Điểm không hợp lệ.' });
+  // Tính trần điểm hợp lệ theo hệ số Combo x4, Siêu Khó x2.5 & tăng điểm bậc 2 theo số đợt
+  const maxValidScore = Math.round(500000 + wave * 120000 + wave * wave * 8000);
+  if (score > maxValidScore) return sendJson(res, 400, { error: 'Điểm vượt giới hạn hợp lệ.' });
+  lastPost.set(ip, now);
 
   const entry = {
     name, score, wave,
@@ -242,6 +252,10 @@ function updateStaticMusicJson() {
 
 const server = http.createServer((req, res) => {
   const url = (req.url || '/').split('?')[0];
+
+  if (url === '/api/ping') {
+    return sendJson(res, 200, { ok: true, t: Date.now() });
+  }
 
   if (url === '/api/scores') {
     handleScores(req, res).catch(e => { console.error(e); sendJson(res, 500, { error: 'Lỗi máy chủ.' }); });

@@ -44,10 +44,15 @@ function kill(e) {
   G.combo++; G.comboT = 2.2; G.kills++;
   G.score += e.t.sc * (1 + G.wave * 0.1) * mult() * (typeof diffCfg === 'function' ? diffCfg().scoreMul : 1);
 
-  // Nạp Ultimate cho tàu tiêu diệt (Cân bằng lại tỷ lệ tích nạp)
+  // Nạp Ultimate cho tàu tiêu diệt (tự chuẩn hóa sau Đợt 10 khi quái đông để chống spam Ulti liên tục)
   const killer = e.lastShip || me;
   if (killer && typeof killer.chargeUlt === 'function') {
-    const charge = boss ? 20 : (e.type === 'tank' ? 4 : 0.6);
+    const w = G ? G.wave : 1;
+    const waveChargeScale = w <= 10 ? 1 : (1 / (1 + (w - 10) * 0.045));
+    const baseCharge = boss ? 20 : (e.type === 'tank' ? 4 : 0.6);
+    const charge = boss
+      ? Math.max(12, baseCharge * Math.max(0.6, waveChargeScale))
+      : Math.max(0.18, baseCharge * waveChargeScale);
     killer.chargeUlt(charge);
   }
 
