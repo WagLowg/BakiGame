@@ -21,10 +21,15 @@ function hud() {
   $('hpFill').style.width = Math.max(0, me.S.hp / me.S.maxHp * 100) + '%';
   $('hpTxt').textContent = Math.max(0, Math.ceil(me.S.hp)) + ' / ' + me.S.maxHp;
   $('xpFill').style.width = Math.min(100, G.xp / G.xpNext * 100) + '%';
-  $('dashFill').style.width = (1 - Math.max(0, me.dashCool) / me.S.dashCd) * 100 + '%';
+  const dashPct = Math.max(0, Math.min(100, (1 - Math.max(0, me.dashCool) / me.S.dashCd) * 100));
+  $('dashFill').style.width = dashPct + '%';
   const dashBtn = $('dashBtn');
-  if (dashBtn) dashBtn.classList.toggle('cooling', me.dashCool > 0.05);
+  if (dashBtn) {
+    dashBtn.classList.toggle('cooling', me.dashCool > 0.05);
+    dashBtn.style.setProperty('--p', dashPct.toFixed(1) + '%');
+  }
   if (typeof syncAutoBtnUI === 'function') syncAutoBtnUI();
+  if (typeof syncMuteBtnUI === 'function') syncMuteBtnUI();
 
   /* Thanh Năng lượng Chiêu cuối (Ultimate Bar) */
   const ultBar = $('ultFill');
@@ -37,6 +42,7 @@ function hud() {
       if (ultBar.parentElement) ultBar.parentElement.classList.add('ready');
       if (ultBtn) {
         ultBtn.classList.add('ready');
+        ultBtn.style.setProperty('--p', activePct.toFixed(1) + '%');
         ultBtn.textContent = `${me.ultActive.toFixed(1)}s`;
       }
       const cls = (typeof SHIP_CLASSES !== 'undefined' && SHIP_CLASSES[me.shipClass]) || {};
@@ -50,6 +56,7 @@ function hud() {
       if (ultBar.parentElement) ultBar.parentElement.classList.toggle('ready', isReady);
       if (ultBtn) {
         ultBtn.classList.toggle('ready', isReady);
+        ultBtn.style.setProperty('--p', (onCd ? 0 : pct).toFixed(1) + '%');
         ultBtn.textContent = onCd ? `${Math.ceil(me.ultCooldown)}s` : (isReady ? 'ULTI' : `${Math.floor(pct)}%`);
       }
       const ultKey = typeof getUltKeyHint === 'function'

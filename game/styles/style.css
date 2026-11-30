@@ -167,8 +167,8 @@ input[type=range]{width:100%;accent-color:var(--gold);height:24px;cursor:pointer
 @media (max-width:640px){.cards{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}}
 
 /* Touch controls — chỉ hiển thị khi đang trong trận (body.in-play) để không che Menu/Lên cấp/Cài đặt! */
-.stick{position:fixed;z-index:3;width:124px;height:124px;margin:-62px 0 0 -62px;border-radius:50%;border:2px solid rgba(47,224,208,.48);background:radial-gradient(circle,rgba(47,224,208,.14),rgba(154,123,255,.06));pointer-events:none;touch-action:none;user-select:none;-webkit-user-select:none;box-shadow:0 0 18px rgba(47,224,208,.2)}
-.stick i{position:absolute;left:40px;top:40px;width:44px;height:44px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe49e,var(--gold));box-shadow:0 0 14px rgba(255,192,77,.65);pointer-events:none}
+.stick{position:fixed;left:0;top:0;z-index:3;width:124px;height:124px;margin:-62px 0 0 -62px;border-radius:50%;border:2px solid rgba(47,224,208,.48);background:radial-gradient(circle,rgba(47,224,208,.14),rgba(154,123,255,.06));pointer-events:none;touch-action:none;user-select:none;-webkit-user-select:none;box-shadow:0 0 18px rgba(47,224,208,.2);will-change:transform}
+.stick i{position:absolute;left:40px;top:40px;width:44px;height:44px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe49e,var(--gold));box-shadow:0 0 14px rgba(255,192,77,.65);pointer-events:none;will-change:transform}
 #rs{border-color:rgba(255,192,77,.52);background:radial-gradient(circle,rgba(255,192,77,.14),rgba(255,79,109,.06))}
 #dashBtn{position:fixed;z-index:10;right:calc(20px + env(safe-area-inset-right,0px));bottom:calc(30px + env(safe-area-inset-bottom,0px));width:76px;height:76px;border-radius:50%;
   border:2.5px solid var(--teal);background:radial-gradient(circle,rgba(47,224,208,.3) 0%,rgba(20,9,38,.82) 100%);color:var(--teal);font:700 13px var(--display);letter-spacing:.08em;display:none;place-items:center;backdrop-filter:blur(8px);box-shadow:0 4px 16px rgba(0,0,0,.6),inset 0 0 14px rgba(47,224,208,.3),0 0 12px rgba(47,224,208,.35);touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .08s,filter .08s,opacity .15s}
@@ -316,46 +316,224 @@ body.gp-active .up .k{display:none}
 .a-desc-box{margin-top:6px;font:11px var(--mono);color:var(--teal);min-height:16px;text-align:center}
 @media (max-width:480px){.arena-grid{grid-template-columns:repeat(2,1fr)}.diff-grid{grid-template-columns:repeat(2,1fr)}}
 
-/* ---------- Tối ưu giao diện Điện Thoại (Portrait & Landscape Mobile Web) ---------- */
+/* ---------- HUD Chuyên biệt cho Điện Thoại (Mobile Native HUD — Cô lập hoàn toàn bằng body.is-touch, 0% ảnh hưởng PC) ---------- */
 @media (max-width:640px){
-  #score{font-size:22px}
-  #tl{gap:3px;top:calc(10px + env(safe-area-inset-top,0px));left:max(10px,env(safe-area-inset-left,0px))}
-  #tr{gap:5px;top:calc(10px + env(safe-area-inset-top,0px));right:max(10px,env(safe-area-inset-right,0px))}
-  .icon{padding:7px 8px;font-size:10px}
-  #bl{width:min(176px,46vw);bottom:calc(16px + env(safe-area-inset-bottom,0px));left:max(10px,env(safe-area-inset-left,0px));gap:5px}
-  #chips{max-width:52vw}
-  .row{gap:8px;font-size:11px}
   .cab{gap:12px}
   .tag{font-size:13px}
   .class-card{padding:8px 9px;column-gap:7px}
   .class-card .c-icon{font-size:20px}
   .class-card .c-name{font-size:12px}
   .btn{padding:12px 30px;font-size:18px}
-  #boss{top:calc(68px + env(safe-area-inset-top,0px));width:calc(100vw - 24px)}
-  .bossTop{font-size:10px;gap:6px}
-  #bossInfo{max-width:54%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 }
+
+/* 1. Thanh XP siêu mảnh sát mép trên + Khóa height:100% trên mobile để tránh bug lệch hit-test của 100dvh khi vào Fullscreen */
+html:has(body.is-touch),body.is-touch{height:100%!important;position:fixed;inset:0;width:100%}
+body.is-touch #xp{top:calc(var(--vtop,0px) + env(safe-area-inset-top,0px));height:4px;background:rgba(154,123,255,.2)}
+
+/* 2. Góc trên trái (#tl): Viên thuốc gọn nhẹ, bỏ backdrop-filter trên fixed để tránh lệch vùng chạm khi Fullscreen */
+body.is-touch #tl{
+  top:calc(9px + var(--vtop,0px) + env(safe-area-inset-top,0px));
+  left:max(10px,env(safe-area-inset-left,0px));
+  gap:2px;
+  padding:6px 10px 6px;
+  background:rgba(12,6,26,.82);
+  border:1px solid rgba(170,140,255,.26);
+  border-radius:12px;
+  backdrop-filter:none;
+  -webkit-backdrop-filter:none;
+  box-shadow:0 4px 14px rgba(0,0,0,.4);
+  max-width:46vw;
+}
+body.is-touch #tl > .lab{display:none}
+body.is-touch #score{font-size:18px;line-height:1.05;text-shadow:0 0 10px rgba(255,192,77,.5)}
+body.is-touch #tl .row{gap:6px;font-size:10px;line-height:1.2}
+body.is-touch #tl .row .lab{font-size:9px;letter-spacing:.08em}
+body.is-touch #stageBadge{
+  font-size:9px;letter-spacing:.06em;padding:0;margin-top:1px;
+  background:none;border:0;backdrop-filter:none;opacity:.9;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:142px;
+}
+body.is-touch #chips{display:none}
+body.is-touch #combo{
+  position:fixed;
+  top:calc(50px + var(--vtop,0px) + env(safe-area-inset-top,0px));
+  right:max(10px,env(safe-area-inset-right,0px));
+  font-size:11px;margin:0;padding:3px 8px;width:fit-content;
+  background:rgba(36,10,24,.84);border:1px solid rgba(255,79,109,.6);border-radius:999px;
+  backdrop-filter:none;-webkit-backdrop-filter:none;
+}
+
+/* 3. Thanh Máu (#bl): Dời lên góc trên trái ngay dưới #tl để giải phóng 100% vùng ngón cái trái!
+      Ẩn thanh Chiêu cuối & Dash thừa (đã tích hợp vòng tròn tiến trình ngay trên nút ULTI & LƯỚT) */
+body.is-touch #bl{
+  top:calc(70px + var(--vtop,0px) + env(safe-area-inset-top,0px));
+  bottom:auto;
+  left:max(10px,env(safe-area-inset-left,0px));
+  width:min(156px,44vw);
+  gap:4px;
+  padding:5px 8px;
+  background:rgba(12,6,26,.8);
+  border:1px solid rgba(255,79,109,.32);
+  border-radius:10px;
+  backdrop-filter:none;
+  -webkit-backdrop-filter:none;
+}
+body.is-touch #bl .row{justify-content:space-between;gap:6px;font-size:10px}
+body.is-touch #bl .row .lab{font-size:9px;letter-spacing:.1em;color:#ffb8c6}
+body.is-touch #bl .bar.hp{height:7px;border-radius:999px;border-color:rgba(255,79,109,.38);background:rgba(255,255,255,.1)}
+body.is-touch #bl .bar.hp i{border-radius:999px}
+body.is-touch #bl .ultRow,
+body.is-touch #bl #ultBar,
+body.is-touch #bl #dashBar{display:none}
+body.is-touch #buffBadge,
+body.is-touch #revStatus{font-size:9px;padding:2px 6px;border-radius:999px;margin-top:2px;white-space:nowrap}
+
+/* 4. Góc trên phải (#tr): Hàng nút icon tròn sắc nét, không dùng backdrop-filter để bấm chính xác 1:1 khi Fullscreen */
+body.is-touch #tr{
+  top:calc(9px + var(--vtop,0px) + env(safe-area-inset-top,0px));
+  right:max(10px,env(safe-area-inset-right,0px));
+  gap:6px;
+  align-items:center;
+}
+body.is-touch #tr .icon{
+  width:34px;height:34px;padding:0;
+  display:grid;place-items:center;
+  border-radius:50%;
+  font-size:13px;letter-spacing:0;line-height:1;
+  background:rgba(14,7,30,.86);
+  border:1px solid rgba(170,140,255,.36);
+  color:var(--ink);
+  backdrop-filter:none;-webkit-backdrop-filter:none;
+  box-shadow:0 3px 10px rgba(0,0,0,.45);
+}
+body.is-touch #tr .icon:active{transform:scale(0.9);border-color:var(--gold);background:rgba(36,18,64,.95)}
+
+/* 5. Thanh Boss (#boss): Header Boss gọn sắc nét, không bao giờ đè lên #tl/#bl/#tr */
+body.is-touch #boss{
+  top:calc(112px + var(--vtop,0px) + env(safe-area-inset-top,0px));
+  bottom:auto;left:50%;right:auto;transform:translateX(-50%);
+  width:min(320px,calc(100vw - 24px));
+  gap:4px;
+  padding:5px 10px 7px;
+  background:rgba(16,6,28,.84);
+  border:1px solid rgba(255,63,164,.4);
+  border-radius:10px;
+  backdrop-filter:none;
+  -webkit-backdrop-filter:none;
+  box-shadow:0 4px 16px rgba(0,0,0,.45);
+}
+body.is-touch #boss .bossTop{font-size:10px;gap:8px;align-items:center}
+body.is-touch #bossName{font-size:10px;letter-spacing:.1em;white-space:nowrap}
+body.is-touch #bossInfo{font-size:9px;max-width:56%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body.is-touch #boss .bar{height:8px;border-radius:999px}
+body.is-touch #boss .bar i{border-radius:999px}
+
+/* 6. Cụm nút kỹ năng bên phải dạng Vòng Cung Ngón Cái (Thumb Arc) + Vòng Tiến Trình Tròn (Radial Progress)
+      Tự động nhích lên bằng var(--vbot) khi mở web thường có thanh tab, và chạm chính xác 1:1 khi vào Fullscreen! */
+body.is-touch #dashBtn{
+  --p:100%;
+  right:calc(18px + env(safe-area-inset-right,0px));
+  bottom:calc(22px + var(--vbot,18px) + env(safe-area-inset-bottom,0px));
+  width:70px;height:70px;
+  font-size:12px;letter-spacing:.06em;
+  border:0;
+  backdrop-filter:none;-webkit-backdrop-filter:none;
+  background:
+    radial-gradient(circle, rgba(16,8,34,.94) 58%, transparent 60%),
+    conic-gradient(from -90deg, var(--teal) var(--p), rgba(47,224,208,.18) 0);
+  box-shadow:0 6px 20px rgba(0,0,0,.55),0 0 16px rgba(47,224,208,.32);
+}
+body.is-touch #dashBtn.cooling{
+  opacity:.72;
+  filter:saturate(.65);
+  box-shadow:0 4px 12px rgba(0,0,0,.45);
+}
+body.is-touch #ultBtn{
+  --p:0%;
+  right:calc(84px + env(safe-area-inset-right,0px));
+  bottom:calc(84px + var(--vbot,18px) + env(safe-area-inset-bottom,0px));
+  width:64px;height:64px;
+  font-size:11px;letter-spacing:.05em;
+  border:0;
+  backdrop-filter:none;-webkit-backdrop-filter:none;
+  background:
+    radial-gradient(circle, rgba(18,8,38,.94) 58%, transparent 60%),
+    conic-gradient(from -90deg, #b088ff var(--p), rgba(154,123,255,.18) 0);
+  box-shadow:0 6px 18px rgba(0,0,0,.55),0 0 14px rgba(154,123,255,.3);
+}
+body.is-touch #ultBtn.ready{
+  background:
+    radial-gradient(circle, rgba(44,18,8,.94) 56%, transparent 59%),
+    conic-gradient(from -90deg, #ffe27a 0%, var(--gold) 65%, #ff7a1f 100%);
+  color:#fff;
+  box-shadow:0 0 24px rgba(255,192,77,.95),inset 0 0 14px rgba(255,192,77,.45);
+}
+body.is-touch #autoBtn{
+  right:calc(102px + env(safe-area-inset-right,0px));
+  bottom:calc(22px + var(--vbot,18px) + env(safe-area-inset-bottom,0px));
+  width:46px;height:46px;
+  font-size:9px;letter-spacing:.05em;
+  background:rgba(14,7,30,.88);
+  border:1.5px solid rgba(170,140,255,.42);
+  backdrop-filter:none;-webkit-backdrop-filter:none;
+}
+body.is-touch #autoBtn.active{
+  border-color:var(--gold);
+  background:radial-gradient(circle,rgba(255,192,77,.3),rgba(18,8,34,.94));
+  box-shadow:0 0 14px rgba(255,192,77,.48);
+}
+
+/* 7. Toast & Banner trên Mobile: gọn, nổi thoáng không bị ngón tay che */
+body.is-touch #toast{
+  top:calc(52px + var(--vtop,0px) + env(safe-area-inset-top,0px));
+  bottom:auto;
+  font-size:10px;letter-spacing:.06em;
+  padding:5px 11px;border-radius:999px;
+  max-width:calc(100vw - 24px);overflow:hidden;text-overflow:ellipsis;
+  background:rgba(16,8,34,.88);border-color:rgba(255,192,77,.55);
+}
+body.is-touch #banner{top:26%}
+body.is-touch #banner h2{font-size:clamp(24px,7.5vw,42px)}
+body.is-touch #banner p{font-size:10px;letter-spacing:.14em;margin-top:6px}
+body.is-touch .stick{width:112px;height:112px;margin:-56px 0 0 -56px}
+body.is-touch .stick i{left:36px;top:36px;width:40px;height:40px}
+
+/* 8. Chế độ Xoay Ngang trên Điện Thoại (Landscape Mobile): tối ưu tối đa diện tích sàn đấu ngang */
 @media (max-height:500px){
-  body.is-touch #score{font-size:20px}
-  body.is-touch #tl{top:calc(8px + env(safe-area-inset-top,0px));gap:2px}
-  body.is-touch #tr{top:calc(8px + env(safe-area-inset-top,0px));gap:5px}
-  body.is-touch #boss{top:calc(10px + env(safe-area-inset-top,0px));width:min(340px,42vw)}
-  body.is-touch #bl{bottom:calc(10px + env(safe-area-inset-bottom,0px));width:min(190px,34vw);gap:4px}
-  body.is-touch #dashBtn{width:64px;height:64px;font-size:11px;bottom:calc(16px + env(safe-area-inset-bottom,0px));right:calc(16px + env(safe-area-inset-right,0px))}
-  body.is-touch #ultBtn{width:64px;height:64px;font-size:11px;bottom:calc(92px + env(safe-area-inset-bottom,0px));right:calc(16px + env(safe-area-inset-right,0px))}
-  body.is-touch #autoBtn{width:48px;height:48px;font-size:9px;bottom:calc(20px + env(safe-area-inset-bottom,0px));right:calc(92px + env(safe-area-inset-right,0px))}
+  body.is-touch #tl{
+    top:calc(7px + var(--vtop,0px) + env(safe-area-inset-top,0px));
+    padding:4px 9px;border-radius:10px;
+  }
+  body.is-touch #score{font-size:15px}
+  body.is-touch #stageBadge{display:none}
+  body.is-touch #bl{
+    top:calc(52px + var(--vtop,0px) + env(safe-area-inset-top,0px));
+    width:min(144px,26vw);
+    padding:4px 7px;
+  }
+  body.is-touch #tr{top:calc(7px + var(--vtop,0px) + env(safe-area-inset-top,0px));gap:5px}
+  body.is-touch #tr .icon{width:32px;height:32px;font-size:12px}
+  body.is-touch #boss{
+    top:calc(7px + var(--vtop,0px) + env(safe-area-inset-top,0px));
+    width:min(280px,38vw);
+    padding:4px 9px 6px;
+  }
+  body.is-touch #toast{top:calc(46px + var(--vtop,0px) + env(safe-area-inset-top,0px))}
+  body.is-touch #dashBtn{
+    width:62px;height:62px;font-size:11px;
+    right:calc(14px + env(safe-area-inset-right,0px));
+    bottom:calc(14px + var(--vbot,14px) + env(safe-area-inset-bottom,0px));
+  }
+  body.is-touch #ultBtn{
+    width:56px;height:56px;font-size:10px;
+    right:calc(74px + env(safe-area-inset-right,0px));
+    bottom:calc(68px + var(--vbot,14px) + env(safe-area-inset-bottom,0px));
+  }
+  body.is-touch #autoBtn{
+    width:42px;height:42px;font-size:8.5px;
+    right:calc(88px + env(safe-area-inset-right,0px));
+    bottom:calc(16px + var(--vbot,14px) + env(safe-area-inset-bottom,0px));
+  }
   body.is-touch .cab{gap:10px}
   body.is-touch .logo{font-size:44px}
-}
-@media (max-height:500px) and (pointer:coarse){
-  #score{font-size:20px}
-  #tl{top:calc(8px + env(safe-area-inset-top,0px));gap:2px}
-  #tr{top:calc(8px + env(safe-area-inset-top,0px));gap:5px}
-  #boss{top:calc(10px + env(safe-area-inset-top,0px));width:min(340px,42vw)}
-  #bl{bottom:calc(10px + env(safe-area-inset-bottom,0px));width:min(190px,34vw);gap:4px}
-  #dashBtn{width:64px;height:64px;font-size:11px;bottom:calc(16px + env(safe-area-inset-bottom,0px));right:calc(16px + env(safe-area-inset-right,0px))}
-  #ultBtn{width:64px;height:64px;font-size:11px;bottom:calc(92px + env(safe-area-inset-bottom,0px));right:calc(16px + env(safe-area-inset-right,0px))}
-  #autoBtn{width:48px;height:48px;font-size:9px;bottom:calc(20px + env(safe-area-inset-bottom,0px));right:calc(92px + env(safe-area-inset-right,0px))}
-  .cab{gap:10px}
-  .logo{font-size:44px}
 }

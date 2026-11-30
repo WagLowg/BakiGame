@@ -202,7 +202,33 @@ class GameEngine {
         this.fpsFrames = 0;
         this.fpsAccum = 0;
 
-        if (curFps < 42 && !this.downscaled) {
+        const isMob = (typeof isMobileUA !== 'undefined' && isMobileUA) || (typeof isTouch !== 'undefined' && isTouch);
+        if (isMob) {
+          // Trên Mobile: tôn trọng mức đồ họa người dùng tự chọn (tránh tự hạ gây mờ), chỉ hạ nếu giật kéo dài >= 6s (< 30 FPS) khi đang tự động
+          if (!SET.manualQuality && curFps < 30 && !this.downscaled) {
+            this.mobLowStreak = (this.mobLowStreak || 0) + 1;
+            if (this.mobLowStreak >= 3) {
+              this.mobLowStreak = 0;
+              if (SET.quality === 'high') {
+                SET.quality = 'mid';
+                if (typeof applyQuality === 'function') applyQuality();
+                if (typeof renderSettings === 'function') renderSettings();
+                if (typeof rawToast === 'function') rawToast('⚡ Tự chuyển về Đồ họa Vừa để mượt hơn');
+              } else if (SET.quality === 'mid') {
+                SET.quality = 'low';
+                if (typeof applyQuality === 'function') applyQuality();
+                if (typeof renderSettings === 'function') renderSettings();
+                if (typeof rawToast === 'function') rawToast('⚡ Tự chuyển về Đồ họa Thấp sắc nét');
+              } else if (SET.quality === 'low' && renderer.getPixelRatio() > 1.25) {
+                renderer.setPixelRatio(1.25);
+                resize();
+                this.downscaled = true;
+              }
+            }
+          } else {
+            this.mobLowStreak = 0;
+          }
+        } else if (curFps < 42 && !this.downscaled) {
           if (SET.quality === 'high') {
             SET.quality = 'mid';
             if (typeof applyQuality === 'function') applyQuality();

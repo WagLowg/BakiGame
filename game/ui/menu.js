@@ -4,9 +4,21 @@
    ========================================================================== */
 'use strict';
 
+function syncMuteBtnUI() {
+  const mb = $('muteBtn');
+  if (!mb) return;
+  if (typeof isTouch !== 'undefined' && isTouch) {
+    mb.textContent = muted ? '🔇' : '🔊';
+    mb.title = muted ? 'Âm thanh: Tắt' : 'Âm thanh: Bật';
+    mb.setAttribute('aria-label', mb.title);
+  } else {
+    mb.textContent = muted ? 'ÂM: TẮT' : 'ÂM: BẬT';
+  }
+}
+
 function toggleMute() {
   muted = !muted;
-  $('muteBtn').textContent = muted ? 'ÂM: TẮT' : 'ÂM: BẬT';
+  syncMuteBtnUI();
   if (muted) bgmPause();
   else if (['play', 'levelup', 'dying'].includes(state)) bgmPlay();
 }
@@ -231,7 +243,7 @@ $('volMusic').addEventListener('input', e => {
 });
 $('volSfx').addEventListener('input', e => { SET.sfx = +e.target.value; applyVolume(); saveSet(); renderSettings(); });
 $('volSfx').addEventListener('change', () => { audio(); sfx.pick(); });
-$('qual').addEventListener('click', e => { const q = e.target.dataset && e.target.dataset.q; if (!q) return; SET.quality = q; saveSet(); applyQuality(); renderSettings(); });
+$('qual').addEventListener('click', e => { const q = e.target.dataset && e.target.dataset.q; if (!q) return; SET.quality = q; SET.manualQuality = 1; saveSet(); applyQuality(); renderSettings(); });
 $('shakeSeg').addEventListener('click', e => { const v = e.target.dataset && e.target.dataset.s; if (v === undefined) return; SET.shake = +v; saveSet(); renderSettings(); });
 $('numSeg').addEventListener('click', e => { const v = e.target.dataset && e.target.dataset.n; if (v === undefined) return; SET.nums = +v; saveSet(); renderSettings(); });
 if ($('rumbleSeg')) $('rumbleSeg').addEventListener('click', e => {
@@ -270,14 +282,28 @@ $('setBack').addEventListener('click', closeSettings);
 
 function applyQuality() {
   Q = QUAL[SET.quality] || QUAL.low;
-  renderer.setPixelRatio(Math.min(typeof devicePixelRatio !== 'undefined' ? devicePixelRatio : 1, Q.pr));
+  const pr = typeof getTargetPixelRatio === 'function'
+    ? getTargetPixelRatio(Q)
+    : Math.min(typeof devicePixelRatio !== 'undefined' ? devicePixelRatio : 1, Q.pr);
+  renderer.setPixelRatio(pr);
+  if (renderer.shadowMap) renderer.shadowMap.enabled = !!Q.shadows;
+  if (typeof sun !== 'undefined' && sun) sun.castShadow = !!Q.shadows;
+  if (typeof rim !== 'undefined' && rim) rim.visible = Q.rimLight !== false;
+  if (composer && typeof composer.setPixelRatio === 'function') composer.setPixelRatio(pr);
   if (bloomPass) {
     bloomPass.enabled = !!Q.bloom;
-    if (Q.bloomStrength !== undefined) bloomPass.strength = Q.bloomStrength;
-    if (Q.bloomRadius !== undefined) bloomPass.radius = Q.bloomRadius;
-    if (Q.bloomThreshold !== undefined) bloomPass.threshold = Q.bloomThreshold;
+    const isMob = (typeof isMobileUA !== 'undefined' && isMobileUA) || (typeof isTouch !== 'undefined' && isTouch);
+    if (Q.bloomStrength !== undefined) bloomPass.strength = isMob ? Q.bloomStrength * 0.78 : Q.bloomStrength;
+    if (Q.bloomRadius !== undefined) bloomPass.radius = isMob ? Q.bloomRadius * 0.75 : Q.bloomRadius;
+    if (Q.bloomThreshold !== undefined) bloomPass.threshold = isMob ? Math.min(0.92, Q.bloomThreshold + 0.04) : Q.bloomThreshold;
   }
-  if (postPass) postPass.enabled = !!Q.post;
+  if (postPass) {
+    postPass.enabled = !!Q.post;
+    if (postPass.uniforms && postPass.uniforms.uMobile) {
+      const isMob = (typeof isMobileUA !== 'undefined' && isMobileUA) || (typeof isTouch !== 'undefined' && isTouch);
+      postPass.uniforms.uMobile.value = isMob ? 1.0 : 0.0;
+    }
+  }
   if (typeof floorMat !== 'undefined' && floorMat.uniforms && floorMat.uniforms.uSimple) {
     floorMat.uniforms.uSimple.value = Q.simpleFloor ? 1.0 : 0.0;
   }

@@ -364,6 +364,18 @@ const QUAL = {
 };
 let Q = QUAL[SET.quality] || QUAL.low;
 
+// Tỉ lệ điểm ảnh mục tiêu: giữ nguyên 100% cho PC; tối ưu độ nét Retina/AMOLED riêng cho Mobile (màn CSS nhỏ nhưng DPR 2x-3x)
+function getTargetPixelRatio(qObj) {
+  const dpr = typeof devicePixelRatio !== 'undefined' ? devicePixelRatio : 1;
+  const q = qObj || Q || QUAL.low;
+  const isMob = (typeof isMobileUA !== 'undefined' && isMobileUA) || (typeof isTouch !== 'undefined' && isTouch);
+  if (isMob) {
+    const mobCap = q === QUAL.high ? 2.75 : (q === QUAL.mid ? 2.15 : (q === QUAL.low ? 1.65 : 1.15));
+    return Math.min(dpr, mobCap);
+  }
+  return Math.min(dpr, q.pr);
+}
+
 const PRACTICE = Math.max(1, Math.min(500, parseInt(new URLSearchParams(location.search).get('dot')) || 1));
 
 function getBest() { return parseInt(lsGet(KEY.best)) || 0; }
