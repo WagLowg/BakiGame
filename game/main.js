@@ -110,7 +110,7 @@ function controlLocal(dt) {
   const pl = Math.hypot(pp.x, pp.z);
   if (pl > RA - 0.8) { pp.x *= (RA - 0.8) / pl; pp.z *= (RA - 0.8) / pl; }
 
-  const gpActive = typeof GamepadCtrl !== 'undefined' && GamepadCtrl.active;
+  const gpActive = typeof GamepadCtrl !== 'undefined' && GamepadCtrl.active && !mouse.down;
   let firing = (autoFire || mouse.down || (gpActive && GamepadCtrl.isFiring())) && !ovl;
 
   if (gpActive) {
@@ -175,12 +175,13 @@ function controlLocal(dt) {
     reticle.position.set(rx, ry, rz);
   } else if (isTouch) {
     const t = sticks.R;
-    if (t.id !== null && Math.hypot(t.x, t.y) > 0.2) {
+    if (t.id !== null && Math.hypot(t.x, t.y) > 0.14) {
+      // Kéo cần phải -> Ưu tiên ngắm thủ công 360° & bắn ngay lập tức
       s.aim.set(t.x, 0, t.y).normalize();
       firing = !ovl;
-    } else {
-      // Smart Auto-Aim: Tự động ngắm & bắn quái gần nhất khi không kéo cần ngắm
-      let nearestDist = 24;
+    } else if (autoFire) {
+      // Smart Auto-Aim (khi bật AUTO): Tự động ngắm & bắn quái gần nhất khi không kéo cần phải
+      let nearestDist = 26;
       let targetPos = null;
       for (const e of enemyList()) {
         if (e.dead || (e.spawn && e.spawn > 0) || (e.t && e.t.ghost)) continue;
@@ -198,10 +199,14 @@ function controlLocal(dt) {
         firing = !ovl;
       } else if (mv.x || mv.z) {
         s.aim.set(mv.x, 0, mv.z).normalize();
-        firing = autoFire && !ovl;
+        firing = !ovl;
       } else {
-        firing = autoFire && !ovl;
+        firing = !ovl;
       }
+    } else {
+      // Chế độ 2 cần thủ công (AUTO tắt): chỉ bắn khi kéo cần phải, di chuyển xoay nhẹ mũi tàu theo hướng bay
+      if (mv.x || mv.z) s.aim.set(mv.x, 0, mv.z).normalize();
+      firing = false;
     }
     const tx = pp.x + s.aim.x * 6, tz = pp.z + s.aim.z * 6;
     const ty = Math.max(0.45, (typeof getFloorRelief === 'function' ? getFloorRelief(tx, tz) : 0) + 0.36);

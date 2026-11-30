@@ -40,8 +40,13 @@ const GamepadCtrl = {
   ls: { x: 0, y: 0, mag: 0 },
   rs: { x: 0, y: 0, mag: 0 },
   lastRsTime: -10,       // Thời điểm gần nhất người chơi chạm cần phải
+  lastKbMouseTime: -1e9, // Thời điểm gần nhất người dùng dùng chuột/bàn phím
+  _lastMouseX: null,
+  _lastMouseY: null,
+  _lastMouseMoveT: 0,
+  _mouseAccum: 0,
   rumblePriority: 0,
-  rumbleUntil: 0,
+  rumbleUntil: -1000,
 
   // Trạng thái điều hướng UI bằng tay cầm
   uiScreenId: null,
@@ -52,6 +57,7 @@ const GamepadCtrl = {
 
   LS_DEAD: 0.16,
   RS_DEAD: 0.22,
+  REENTER_STICK: 0.45,   // Ngưỡng đẩy cần chủ đích để chuyển từ Chuột/Phím sang Tay cầm (chống trôi cần!)
   TRIGGER_THRESH: 0.25,
 
   init() {
@@ -64,16 +70,46 @@ const GamepadCtrl = {
       }
     });
 
-    // Nếu người dùng di chuyển chuột rõ rệt hoặc bấm phím/chuột, chuyển về chế độ Phím & Chuột
+    // Chuyển ngay sang chế độ Chuột & Bàn phím khi rê chuột mượt (tích lũy khoảng cách thật) hoặc bấm chuột/phím!
     window.addEventListener('mousemove', e => {
-      // Tránh nhiễu chuột nhỏ do rung bàn khi tay cầm đang rung
-      if (performance.now() < this.rumbleUntil + 120) return;
-      if (Math.abs(e.movementX || 0) + Math.abs(e.movementY || 0) > 24) {
+      const now = performance.now();
+      const cx = typeof e.clientX === 'number' ? e.clientX : null;
+      const cy = typeof e.clientY === 'number' ? e.clientY : null;
+      let step = Math.hypot(e.movementX || 0, e.movementY || 0);
+      if (cx !== null && cy !== null) {
+        if (this._lastMouseX !== null && this._lastMouseY !== null) {
+          step = Math.max(step, Math.hypot(cx - this._lastMouseX, cy - this._lastMouseY));
+        }
+        this._lastMouseX = cx;
+        this._lastMouseY = cy;
+      }
+      // Reset bộ đếm nếu ngưng di chuột quá 350ms (tránh tích lũy rung vặt rải rác)
+      if (now - this._lastMouseMoveT > 350) this._mouseAccum = 0;
+      this._lastMouseMoveT = now;
+      // Khi tay cầm đang rung, bỏ qua chấn động bàn nhẹ (< 14px đơn lẻ), chỉ nhận rê chuột thật liên tục (>= 24px)
+      const rumbling = this.rumbleUntil > 0 && now < this.rumbleUntil + 80;
+      if (rumbling && step < 14) return;
+      this._mouseAccum += step;
+      if (this._mouseAccum >= (rumbling ? 24 : 16)) {
+        this._mouseAccum = 0;
+        this.lastKbMouseTime = now;
         this.setActive(false);
       }
     }, { passive: true });
-    window.addEventListener('mousedown', () => this.setActive(false), { passive: true });
-    window.addEventListener('keydown', () => this.setActive(false), { passive: true });
+    window.addEventListener('mousedown', () => {
+      this._mouseAccum = 0;
+      this.lastKbMouseTime = performance.now();
+      this.setActive(false);
+    }, { passive: true });
+    window.addEventListener('wheel', () => {
+      this.lastKbMouseTime = performance.now();
+      this.setActive(false);
+    }, { passive: true });
+    window.addEventListener('keydown', () => {
+      this._mouseAccum = 0;
+      this.lastKbMouseTime = performance.now();
+      this.setActive(false);
+    }, { passive: true });
 
     // Kiểm tra ngay nếu tay cầm đã cắm sẵn trước khi mở trang
     this._scanInitial();
@@ -222,7 +258,7 @@ const GamepadCtrl = {
    * @param {number} priority - Mức ưu tiên (cao hơn sẽ ghi đè rung nhẹ đang chạy)
    */
   rumble(duration = 80, weak = 0.3, strong = 0.2, priority = 1) {
-    if (!this.connected) return;
+    if (!this.connected || !this.active) return;
     if (typeof SET !== 'undefined' && SET.rumble === 0) return;
 
     const now = performance.now();
@@ -288,7 +324,7 @@ const GamepadCtrl = {
     for (let i = 0; i < 18; i++) this.prevBtn[i] = this.currBtn[i];
 
     const btns = gp.buttons || [];
-    let anyInput = false;
+    let anyNewButton = false;
 
     for (let i = 0; i < 18; i++) {
       const b = btns[i];
@@ -304,18 +340,27 @@ const GamepadCtrl = {
         }
       }
       this.currBtn[i] = down;
-      if (down) anyInput = true;
+      if (down && !this.prevBtn[i]) anyNewButton = true;
     }
 
     const axes = gp.axes || [];
     this.ls = this._readStick(axes[0], axes[1], this.LS_DEAD, 1.18);
     this.rs = this._readStick(axes[2], axes[3], this.RS_DEAD, 1.05);
 
-    if (this.ls.mag > 0 || this.rs.mag > 0) anyInput = true;
-    if (this.rs.mag > 0) this.lastRsTime = typeof tAll !== 'undefined' ? tAll : performance.now() / 1000;
+    if (this.rs.mag > 0 && this.active) this.lastRsTime = typeof tAll !== 'undefined' ? tAll : performance.now() / 1000;
 
-    if (anyInput) {
-      if (!this.active) this.setActive(true);
+    // Khi đang dùng Chuột & Bàn phím (active === false): CHỈ kích hoạt lại tay cầm khi bấm nút mới hoặc đẩy cần chủ đích (> 0.45) sau 250ms!
+    // Tuyệt đối không để trôi cần nhẹ (stick drift) cướp lại chế độ tay cầm & bật nhầm tự động ngắm khi người chơi dùng chuột!
+    if (!this.active) {
+      const nowMs = performance.now();
+      const deliberateStick = this.ls.mag >= this.REENTER_STICK || this.rs.mag >= this.REENTER_STICK;
+      if (anyNewButton || (deliberateStick && (nowMs - this.lastKbMouseTime > 250))) {
+        this.setActive(true);
+        if (this.rs.mag > 0) this.lastRsTime = typeof tAll !== 'undefined' ? tAll : performance.now() / 1000;
+      }
+    }
+
+    if (this.active && anyNewButton) {
       // Mở khóa Web Audio khi người chơi bấm nút tay cầm lần đầu
       if (typeof audio === 'function' && (this.justPressed(XB.A) || this.justPressed(XB.MENU) || this.justPressed(XB.RT) || this.justPressed(XB.LB))) {
         audio();

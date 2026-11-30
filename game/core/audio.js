@@ -41,7 +41,10 @@ function createSpaceIR(ctx, dur = 0.45, decay = 3.2) {
 }
 
 function audio() {
-  if (AC) return AC;
+  if (AC) {
+    if (AC.state === 'suspended') { try { AC.resume(); } catch (_) {} }
+    return AC;
+  }
   try {
     AC = new (window.AudioContext || window.webkitAudioContext)();
 

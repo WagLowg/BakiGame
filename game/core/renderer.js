@@ -184,7 +184,9 @@ function edgeLines(geo, col, op = 0.9) {
 }
 
 function resize() {
-  const w = innerWidth, h = innerHeight;
+  const vv = (typeof window !== 'undefined' && window.visualViewport) ? window.visualViewport : null;
+  const w = Math.max(1, Math.round(vv ? vv.width : innerWidth));
+  const h = Math.max(1, Math.round(vv ? vv.height : innerHeight));
   renderer.setSize(w, h, false);
   if (composer) composer.setSize(w, h);
   cam.aspect = w / h;
@@ -194,3 +196,7 @@ function resize() {
   if (typeof dustMat !== 'undefined') dustMat.uniforms.uS.value = px;
 }
 addEventListener('resize', resize);
+addEventListener('orientationchange', () => setTimeout(resize, 120));
+if (typeof window !== 'undefined' && window.visualViewport) {
+  window.visualViewport.addEventListener('resize', resize);
+}

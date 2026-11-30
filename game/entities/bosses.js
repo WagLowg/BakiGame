@@ -81,11 +81,19 @@ function splitGolem(e) {
   }
 }
 
+function getTwinReviveTime() {
+  const id = typeof diffCfg === 'function' ? diffCfg().id : 'normal';
+  if (id === 'nightmare') return 7;
+  if (id === 'hard') return 5;
+  return 3;
+}
+
 function twinPrevent(e) {
   const p = e.partner;
   if (p && !p.dead && !(p.down > 0)) {
-    e.down = 3; e.hp = 1; e.inv = true; e.st = 1;
-    banner('MỘT NỬA ĐÃ VỠ', '3 giây để hạ nửa còn lại!');
+    const revSec = getTwinReviveTime();
+    e.down = revSec; e.hp = 1; e.inv = true; e.st = 1;
+    banner('MỘT NỬA ĐÃ VỠ', revSec + ' giây để hạ nửa còn lại!');
     deathFx(e.m.position.x, 2, e.m.position.z, e.t.col, 1.6);
     return true;
   }
@@ -222,7 +230,7 @@ const AI = {
   twinB(e, dt, tgt) { return AI.twin(e, dt, tgt); },
   twin(e, dt, tgt) {
     const p = e.partner;
-    if (e.lead) G.twinAng += dt * 0.22 * ((p && p.dead) || e.hp < e.max * 0.5 ? 1.6 : 1);
+    if (e.lead) G.twinAng += dt * 0.16 * ((p && p.dead) || e.hp < e.max * 0.5 ? 1.35 : 1);
     const a = G.twinAng + (e.type === 'twinB' ? Math.PI : 0);
     moveTo(e, Math.cos(a) * 10, Math.sin(a) * 10, Math.min(1, dt * 2));
     if (e.down > 0) {
@@ -240,7 +248,7 @@ const AI = {
     e.st = 0; e.inv = false;
     if (tgt) {
       const want = Math.atan2(tgt.pos.x - e.m.position.x, tgt.pos.z - e.m.position.z);
-      let df = want - e.face; df = Math.atan2(Math.sin(df), Math.cos(df)); e.face += clamp(df, -dt * 0.8, dt * 0.8);
+      let df = want - e.face; df = Math.atan2(Math.sin(df), Math.cos(df)); e.face += clamp(df, -dt * 0.58, dt * 0.58);
     }
     e.m.rotation.y = e.face;
     e.fireT -= dt;
