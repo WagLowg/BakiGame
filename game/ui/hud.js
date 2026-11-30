@@ -22,6 +22,9 @@ function hud() {
   $('hpTxt').textContent = Math.max(0, Math.ceil(me.S.hp)) + ' / ' + me.S.maxHp;
   $('xpFill').style.width = Math.min(100, G.xp / G.xpNext * 100) + '%';
   $('dashFill').style.width = (1 - Math.max(0, me.dashCool) / me.S.dashCd) * 100 + '%';
+  const dashBtn = $('dashBtn');
+  if (dashBtn) dashBtn.classList.toggle('cooling', me.dashCool > 0.05);
+  if (typeof syncAutoBtnUI === 'function') syncAutoBtnUI();
 
   /* Thanh Năng lượng Chiêu cuối (Ultimate Bar) */
   const ultBar = $('ultFill');

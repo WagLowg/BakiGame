@@ -116,6 +116,12 @@ function getUltimateForm() {
 }
 
 function getBossDisplay(idx) {
+  if (idx === 3) {
+    const revSec = typeof getTwinReviveTime === 'function'
+      ? getTwinReviveTime()
+      : (typeof diffCfg === 'function' ? (diffCfg().id === 'nightmare' ? 7 : diffCfg().id === 'hard' ? 5 : 3) : 3);
+    return { key: 'twins', name: 'GƯƠNG SONG SINH', sub: `Bắn vào mặt tối · hạ cả hai trong ${revSec} giây` };
+  }
   if (idx === 9) {
     const f = getUltimateForm();
     return { key: 'ultimate', name: f.name, sub: f.sub };

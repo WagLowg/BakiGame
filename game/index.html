@@ -2,9 +2,13 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>ReChoice</title>
 <meta name="theme-color" content="#07030f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Be+Vietnam+Pro:wght@400;600;800&family=IBM+Plex+Mono:wght@500;600&display=swap">
 <link rel="stylesheet" href="styles/style.css">
 </head>
@@ -37,7 +41,9 @@
   <div id="revStatus" hidden></div>
 </div>
 <div class="hud" id="tr" hidden>
+  <button class="icon" id="bgmNextBtn" type="button" title="Đổi bài nhạc" aria-label="Đổi bài nhạc">⏭</button>
   <button class="icon" id="muteBtn" type="button">ÂM: BẬT</button>
+  <button class="icon" id="fsBtn" type="button" title="Toàn màn hình" aria-label="Toàn màn hình">⛶</button>
   <button class="icon" id="pauseBtn" type="button" aria-label="Tạm dừng">II</button>
 </div>
 <div class="hud" id="banner"><h2 id="banT">ĐỢT 1</h2><p id="banS"></p></div>
@@ -48,6 +54,7 @@
 <div id="dmg"></div>
 <div class="stick" id="ls" hidden><i></i></div>
 <div class="stick" id="rs" hidden><i></i></div>
+<button id="autoBtn" type="button" aria-label="Bật tắt tự bắn">AUTO</button>
 <button id="ultBtn" type="button">ULTI</button>
 <button id="dashBtn" type="button">LƯỚT</button>
 
@@ -194,11 +201,17 @@
         </div><span>Đổi bài nhạc · Tắt/bật tiếng</span>
       </div>
     </div>
-    <div class="ctrl touch-only">
-      <kbd>Nửa trái</kbd><span>Kéo để di chuyển</span>
-      <kbd>Nửa phải</kbd><span>Kéo để ngắm và bắn</span>
-      <kbd>ULTI</kbd><span>Chiêu cuối khi nộ 100%</span>
-      <kbd>LƯỚT</kbd><span>Lướt né (miễn sát thương)</span>
+    <div class="gp-wrap touch-only">
+      <div class="gp-head">
+        <span class="gp-badge connected">📱 ĐIỀU KHIỂN CẢM ỨNG DI ĐỘNG</span>
+      </div>
+      <div class="ctrl">
+        <kbd>Nửa trái</kbd><span>Kéo cần ảo linh hoạt 360°</span>
+        <kbd>Nửa phải</kbd><span>Kéo để ngắm bắn (hoặc bật AUTO)</span>
+        <kbd>LƯỚT</kbd><span>Lướt né (miễn sát thương)</span>
+        <kbd>ULTI</kbd><span>Kích hoạt Chiêu cuối khi 100%</span>
+        <kbd>AUTO</kbd><span>Bật/tắt tự ngắm &amp; bắn thông minh</span>
+      </div>
     </div>
     <button class="btn" id="startBtn" type="button">Xuất kích</button>
     <div class="menuRow">

@@ -1,0 +1,12 @@
+{
+  "name": "ReChoice — 3D Bullet-Hell Space Shooter",
+  "short_name": "ReChoice",
+  "description": "Chiến đấu 3D Danmaku qua 5 thế giới đấu trường, 11 Boss đặc biệt và chế độ Co-op Online.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#07030f",
+  "theme_color": "#07030f",
+  "lang": "vi"
+}

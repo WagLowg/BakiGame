@@ -229,28 +229,31 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
 if (lsGet('voidcore-best') && !lsGet(KEY.best)) lsSet(KEY.best, lsGet('voidcore-best'));
 if (lsGet('voidcore-name') && !lsGet(KEY.name)) lsSet(KEY.name, lsGet('voidcore-name'));
 
-const coarse = matchMedia('(pointer:coarse)').matches;
+const isMobileUA = /Android|iPhone|iPad|iPod|Mobile|FBAN|FBAV|Messenger|Zalo/i.test((typeof navigator !== 'undefined' && navigator.userAgent) || '');
+const coarse = (typeof matchMedia === 'function' && (matchMedia('(pointer:coarse)').matches || matchMedia('(hover:none)').matches))
+  || (typeof window !== 'undefined' && 'ontouchstart' in window)
+  || (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0 && isMobileUA);
 let isTouch = coarse;
 let autoFire = false;
 
-// Tự động nhận diện phần cứng đồ họa (iGPU / Card Onboard vs dGPU / Card rời)
+// Tự động nhận diện phần cứng đồ họa (iGPU / Card Onboard / Mobile GPU vs dGPU / Card rời)
 function detectGPUHardware() {
-  let isIGPU = false;
-  let gpuName = 'Card tích hợp (iGPU)';
+  let isIGPU = isMobileUA;
+  let gpuName = isMobileUA ? 'Mobile GPU' : 'Card tích hợp (iGPU)';
   try {
     const testCanvas = document.createElement('canvas');
     const gl = testCanvas.getContext('webgl') || testCanvas.getContext('experimental-webgl');
     if (gl) {
       const dbg = gl.getExtension('WEBGL_debug_renderer_info');
       if (dbg) {
-        gpuName = gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || '';
+        gpuName = gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || gpuName;
         const igpuKeywords = [
-          /intel/i, /uhd/i, /hd graphics/i, /iris/i, /mali/i, /adreno/i,
+          /intel/i, /uhd/i, /hd graphics/i, /iris/i, /mali/i, /adreno/i, /apple\s*gpu/i,
           /powervr/i, /microsoft basic/i, /swiftshader/i, /llvmpipe/i,
           /radeon.*graphics/i, /radeon.*vega/i, /geforce.*m\b/i
         ];
         const isDiscrete = /rtx|gtx\s*(1[0-9]{3}|20[0-9]{2}|30[0-9]{2}|40[0-9]{2}|9[5-9]0)|radeon\s*rx/i.test(gpuName);
-        if (!isDiscrete && (igpuKeywords.some(rx => rx.test(gpuName)) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4))) {
+        if (!isDiscrete && (isMobileUA || igpuKeywords.some(rx => rx.test(gpuName)) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4))) {
           isIGPU = true;
         }
       }
@@ -264,8 +267,8 @@ function detectGPUHardware() {
 const GPU_INFO = detectGPUHardware();
 const isIGPU = GPU_INFO.isIGPU;
 
-// Mặc định tự động chọn cấu hình phù hợp với phần cứng máy
-const defaultQuality = isIGPU ? 'low' : (coarse ? 'mid' : 'high');
+// Mặc định tự động chọn cấu hình phù hợp với phần cứng máy (Mobile/WebView ưu tiên 'low' mượt 60 FPS)
+const defaultQuality = (isIGPU || coarse) ? 'low' : 'high';
 
 const SET = Object.assign(
   { music: 60, sfx: 80, quality: defaultQuality, shake: 1, nums: 1, rumble: 1, aimAssist: 1 },

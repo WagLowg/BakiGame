@@ -174,8 +174,15 @@ class GameEngine {
     }
     for (; pi < 4; pi++) floorMat.uniforms.uPl.value[pi].set(999, 999);
 
+    const inPlay = state === 'play' && !ovl;
+    if (document.body.classList.contains('in-play') !== inPlay) {
+      document.body.classList.toggle('in-play', inPlay);
+      if (!inPlay && typeof clearTouchSticks === 'function') clearTouchSticks();
+    }
+
     const gpReticle = typeof GamepadCtrl !== 'undefined' && GamepadCtrl.active;
-    reticle.visible = !!me && !me.dead && (!isTouch || gpReticle) && (state === 'play' || state === 'levelup' || state === 'pause');
+    const touchAiming = typeof sticks !== 'undefined' && sticks.R && sticks.R.id !== null;
+    reticle.visible = !!me && !me.dead && (!isTouch || gpReticle || touchAiming) && (state === 'play' || state === 'levelup' || state === 'pause');
     reticle.rotation.y += rdt * 1.5;
     if (me) plight.position.set(me.pos.x, 2.2, me.pos.z);
 

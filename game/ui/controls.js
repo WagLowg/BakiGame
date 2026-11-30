@@ -15,7 +15,7 @@ function moveInput() {
   let x = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
   let z = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0);
   if (sticks.L.id !== null) { x += sticks.L.x; z += sticks.L.y; }
-  if (typeof GamepadCtrl !== 'undefined' && GamepadCtrl.connected) {
+  if (typeof GamepadCtrl !== 'undefined' && GamepadCtrl.connected && GamepadCtrl.active) {
     const gm = GamepadCtrl.getMove();
     x += gm.x;
     z += gm.z;
@@ -59,14 +59,32 @@ addEventListener('keydown', e => {
   }
 });
 
+function clearTouchSticks() {
+  for (const k of ['L', 'R']) {
+    const s = sticks[k];
+    if (!s) continue;
+    s.id = null;
+    s.x = 0;
+    s.y = 0;
+    if (s.el) {
+      s.el.hidden = true;
+      if (s.el.firstElementChild) s.el.firstElementChild.style.transform = '';
+    }
+  }
+}
+
 addEventListener('keyup', e => keys[e.code] = false);
 addEventListener('blur', () => {
   for (const k in keys) keys[k] = false;
   mouse.down = false;
+  clearTouchSticks();
   if (state === 'play' && !online()) pause();
 });
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden && state === 'play' && !online()) pause();
+  if (document.hidden) {
+    clearTouchSticks();
+    if (state === 'play' && !online()) pause();
+  }
 });
 
 canvas.addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; });
@@ -78,66 +96,230 @@ canvas.addEventListener('mousedown', e => {
 addEventListener('mouseup', () => mouse.down = false);
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 
-/* ---------- Cảm ứng Mobile ---------- */
+/* ---------- Cảm ứng Mobile (Twin-Stick nổi + Rung phản hồi + Toàn màn hình) ---------- */
+let touchAutoInit = false;
+
+function mobileVibe(pattern) {
+  try {
+    if (typeof SET !== 'undefined' && SET.rumble === 0) return;
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      navigator.vibrate(pattern);
+    }
+  } catch (_) {}
+}
+
+function syncAutoBtnUI() {
+  const ab = $('autoBtn');
+  if (!ab) return;
+  const on = typeof autoFire !== 'undefined' && !!autoFire;
+  ab.classList.toggle('active', on);
+  ab.textContent = on ? 'AUTO' : 'TAY';
+}
+
 function enableTouchControls() {
   isTouch = true;
+  if (document.body && document.body.classList) document.body.classList.add('is-touch');
+  if (!touchAutoInit && typeof autoFire !== 'undefined') {
+    autoFire = true; // Trên điện thoại mặc định bật Tự Ngắm/Bắn thông minh để dễ chơi 1 tay, vẫn có thể bấm nút AUTO để chuyển sang Twin-Stick thủ công
+    touchAutoInit = true;
+  }
   const d = $('dashBtn'); if (d) d.classList.add('on');
   const u = $('ultBtn'); if (u) u.classList.add('on');
+  const a = $('autoBtn'); if (a) a.classList.add('on');
+  syncAutoBtnUI();
   canvas.classList.remove('aiming');
 }
 if (isTouch) enableTouchControls();
 
-canvas.addEventListener('touchstart', e => {
-  e.preventDefault(); audio();
-  if (!isTouch || !$('dashBtn').classList.contains('on')) {
+// Kích hoạt chế độ cảm ứng & mở khóa Web Audio ngay cú chạm đầu tiên ở bất kỳ đâu (hữu ích cho Facebook/Messenger WebView & iOS Safari)
+document.addEventListener('touchstart', () => {
+  if (typeof audio === 'function') audio();
+  if (!isTouch || ($('dashBtn') && !$('dashBtn').classList.contains('on'))) {
     enableTouchControls();
   }
+}, { passive: true, once: true });
+
+canvas.addEventListener('touchstart', e => {
+  e.preventDefault();
+  audio();
+  if (typeof GamepadCtrl !== 'undefined' && GamepadCtrl.active) {
+    GamepadCtrl.active = false;
+    document.body.classList.remove('gp-active');
+  }
+  if (!isTouch || ($('dashBtn') && !$('dashBtn').classList.contains('on'))) {
+    enableTouchControls();
+  }
+  if (state !== 'play' || ovl) return;
+
+  const splitX = innerWidth * 0.5;
   for (const t of e.changedTouches) {
-    const s = t.clientX < innerWidth / 2 ? sticks.L : sticks.R;
+    const s = t.clientX < splitX ? sticks.L : sticks.R;
     if (s.id !== null) continue;
-    s.id = t.identifier; s.ox = t.clientX; s.oy = t.clientY; s.x = s.y = 0;
-    s.el.style.left = s.ox + 'px'; s.el.style.top = s.oy + 'px'; s.el.hidden = false; s.el.firstElementChild.style.transform = '';
+    s.id = t.identifier;
+    s.ox = t.clientX;
+    s.oy = t.clientY;
+    s.x = 0;
+    s.y = 0;
+    s.el.style.left = s.ox + 'px';
+    s.el.style.top = s.oy + 'px';
+    s.el.hidden = false;
+    s.el.firstElementChild.style.transform = '';
   }
 }, { passive: false });
 
 addEventListener('touchmove', e => {
-  for (const t of e.changedTouches) for (const k of ['L', 'R']) {
-    const s = sticks[k]; if (s.id !== t.identifier) continue;
-    let dx = t.clientX - s.ox, dy = t.clientY - s.oy;
-    const d = Math.hypot(dx, dy), m = Math.min(d, 48);
-    if (d > 0) { dx = dx / d * m; dy = dy / d * m; }
-    s.x = dx / 48; s.y = dy / 48;
-    s.el.firstElementChild.style.transform = `translate(${dx}px,${dy}px)`;
+  if (sticks.L.id === null && sticks.R.id === null) return;
+  for (const t of e.changedTouches) {
+    for (const k of ['L', 'R']) {
+      const s = sticks[k];
+      if (s.id !== t.identifier) continue;
+      const maxR = k === 'L' ? 54 : 50;
+      const dead = k === 'L' ? 0.10 : 0.12;
+      const leashR = k === 'L' ? maxR : 76;
+
+      let dx = t.clientX - s.ox;
+      let dy = t.clientY - s.oy;
+      let d = Math.hypot(dx, dy);
+
+      // Leashed floating stick: kéo quá biên sẽ trượt nhẹ tâm theo ngón tay để đảo hướng tức thì
+      if (d > leashR && d > 0) {
+        const shift = d - leashR;
+        s.ox += (dx / d) * shift;
+        s.oy += (dy / d) * shift;
+        const minX = k === 'L' ? 44 : innerWidth * 0.44;
+        const maxX = k === 'L' ? innerWidth * 0.56 : innerWidth - 44;
+        s.ox = Math.max(minX, Math.min(maxX, s.ox));
+        s.oy = Math.max(60, Math.min(innerHeight - 50, s.oy));
+        s.el.style.left = s.ox + 'px';
+        s.el.style.top = s.oy + 'px';
+        dx = t.clientX - s.ox;
+        dy = t.clientY - s.oy;
+        d = Math.hypot(dx, dy);
+      }
+
+      const m = Math.min(d, maxR);
+      const kx = d > 0 ? (dx / d) * m : 0;
+      const ky = d > 0 ? (dy / d) * m : 0;
+      const norm = Math.min(1, d / maxR);
+      if (norm <= dead || d === 0) {
+        s.x = 0;
+        s.y = 0;
+      } else {
+        const scaled = (norm - dead) / (1 - dead);
+        s.x = (dx / d) * scaled;
+        s.y = (dy / d) * scaled;
+      }
+      s.el.firstElementChild.style.transform = `translate(${kx}px,${ky}px)`;
+    }
   }
 }, { passive: true });
 
 function endTouch(e) {
-  for (const t of e.changedTouches) for (const k of ['L', 'R']) {
-    const s = sticks[k];
-    if (s.id === t.identifier) { s.id = null; s.x = s.y = 0; s.el.hidden = true; }
+  for (const t of e.changedTouches) {
+    for (const k of ['L', 'R']) {
+      const s = sticks[k];
+      if (s.id === t.identifier) {
+        s.id = null;
+        s.x = 0;
+        s.y = 0;
+        s.el.hidden = true;
+        if (s.el.firstElementChild) s.el.firstElementChild.style.transform = '';
+      }
+    }
   }
 }
 addEventListener('touchend', endTouch);
 addEventListener('touchcancel', endTouch);
 
-$('dashBtn').addEventListener('touchstart', e => {
-  e.preventDefault();
-  e.stopPropagation();
-  dash();
-}, { passive: false });
-$('dashBtn').addEventListener('click', e => {
-  e.stopPropagation();
-  dash();
-});
+if ($('dashBtn')) {
+  $('dashBtn').addEventListener('touchstart', e => {
+    e.preventDefault();
+    e.stopPropagation();
+    audio();
+    dash();
+    mobileVibe(16);
+  }, { passive: false });
+  $('dashBtn').addEventListener('click', e => {
+    e.stopPropagation();
+    dash();
+  });
+}
 
 if ($('ultBtn')) {
   $('ultBtn').addEventListener('touchstart', e => {
     e.preventDefault();
     e.stopPropagation();
+    audio();
     useUltimate();
+    mobileVibe([24, 30, 36]);
   }, { passive: false });
   $('ultBtn').addEventListener('click', e => {
     e.stopPropagation();
     useUltimate();
   });
 }
+
+function toggleTouchAuto() {
+  if (typeof autoFire === 'undefined') return;
+  autoFire = !autoFire;
+  syncAutoBtnUI();
+  mobileVibe(12);
+  if (typeof rawToast === 'function') {
+    rawToast(autoFire ? '🎯 Tự ngắm & bắn: BẬT (kéo cần phải để ngắm tay)' : '🕹️ Chế độ 2 cần thủ công: Kéo cần phải để ngắm & bắn');
+  }
+}
+if ($('autoBtn')) {
+  $('autoBtn').addEventListener('touchstart', e => {
+    e.preventDefault();
+    e.stopPropagation();
+    audio();
+    toggleTouchAuto();
+  }, { passive: false });
+  $('autoBtn').addEventListener('click', e => {
+    e.stopPropagation();
+    toggleTouchAuto();
+  });
+}
+
+/* ---------- Nút Đổi nhạc & Toàn màn hình trên HUD ---------- */
+if ($('bgmNextBtn')) {
+  $('bgmNextBtn').addEventListener('click', e => {
+    e.stopPropagation();
+    audio();
+    if (typeof bgmNext === 'function') bgmNext(false);
+    mobileVibe(10);
+  });
+}
+
+(function initFullscreenBtn() {
+  const fsBtn = $('fsBtn');
+  if (!fsBtn) return;
+  const docEl = document.documentElement;
+  const canFs = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled || docEl.requestFullscreen || docEl.webkitRequestFullscreen);
+  if (!canFs) {
+    fsBtn.hidden = true;
+    return;
+  }
+  const isFs = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+  const syncFsIcon = () => {
+    const active = isFs();
+    fsBtn.textContent = active ? '⤢' : '⛶';
+    fsBtn.title = active ? 'Thoát toàn màn hình' : 'Toàn màn hình';
+    if (typeof resize === 'function') setTimeout(resize, 80);
+  };
+  fsBtn.addEventListener('click', e => {
+    e.stopPropagation();
+    audio();
+    try {
+      if (!isFs()) {
+        const req = docEl.requestFullscreen || docEl.webkitRequestFullscreen;
+        if (req) req.call(docEl);
+      } else {
+        const ex = document.exitFullscreen || document.webkitExitFullscreen;
+        if (ex) ex.call(document);
+      }
+    } catch (_) {}
+  });
+  document.addEventListener('fullscreenchange', syncFsIcon);
+  document.addEventListener('webkitfullscreenchange', syncFsIcon);
+})();

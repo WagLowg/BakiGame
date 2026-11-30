@@ -21,12 +21,26 @@ class CameraController {
   }
 
   update(dt, isLive, bossActive = false) {
-    const portrait = this.cam.aspect < 0.85;
+    const asp = this.cam.aspect || 1;
+    const viewH = (typeof window !== 'undefined' && window.innerHeight) ? window.innerHeight : 800;
+    const narrowPortrait = asp < 0.78;
+    const portrait = asp < 0.92;
+    const shortLandscape = asp > 1.5 && viewH < 520;
+
+    // Tự động mở rộng góc nhìn (FOV) trên điện thoại dọc / ngang thấp để né đạn sớm hơn
+    const targetFov = narrowPortrait ? 56 : (portrait ? 53 : (shortLandscape ? 52 : 50));
+    if (Math.abs((this.cam.fov || 50) - targetFov) > 0.1) {
+      this.cam.fov = targetFov;
+      if (typeof this.cam.updateProjectionMatrix === 'function') {
+        this.cam.updateProjectionMatrix();
+      }
+    }
 
     if (!isLive) {
       // Menu / Lobby Camera bay quanh đấu trường ở góc thấp hơn để khoe trọn kiến trúc 3D & trăng/núi phía sau
       const a = tAll * 0.11;
-      this.cam.position.set(Math.sin(a) * 39, 17.5, Math.cos(a) * 39);
+      const dist = narrowPortrait ? 45 : 39;
+      this.cam.position.set(Math.sin(a) * dist, narrowPortrait ? 20.5 : 17.5, Math.cos(a) * dist);
       this.cam.lookAt(0, 1.2, 0);
       return;
     }
@@ -37,7 +51,8 @@ class CameraController {
       f = alive.length > 0 ? alive[0] : me;
     }
     const pp = f ? f.pos : tmp.set(0, 0, 0);
-    const k = (portrait ? 1.42 : 1) * (bossActive ? 1.15 : 1);
+    const baseK = narrowPortrait ? 1.56 : (portrait ? 1.38 : (shortLandscape ? 1.06 : 1.0));
+    const k = baseK * (bossActive ? 1.15 : 1);
 
     // Góc nhìn 3D nghiêng ~51°: vừa thấy rõ chiều sâu cảnh quan 3D dưới sàn & công trình quanh rìa, vừa né đạn chuẩn xác
     this.camPos.set(pp.x, 22.0 * k, pp.z + 17.5 * k);
