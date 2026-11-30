@@ -5,14 +5,20 @@
 'use strict';
 
 const canvas = $('c');
-const useAntialias = (typeof isIGPU !== 'undefined' ? !isIGPU : true) && (typeof Q !== 'undefined' ? Q.pr > 1.2 : false);
+const isMobileRenderer = (typeof isMobileUA !== 'undefined' && isMobileUA) || (typeof isTouch !== 'undefined' && isTouch);
+const useAntialias = isMobileRenderer
+  ? true
+  : ((typeof isIGPU !== 'undefined' ? !isIGPU : true) && (typeof Q !== 'undefined' ? Q.pr > 1.2 : false));
 const renderer = new THREE.WebGLRenderer({
   canvas,
   antialias: useAntialias,
   powerPreference: 'high-performance',
-  precision: (typeof isIGPU !== 'undefined' && isIGPU) ? 'mediump' : 'highp'
+  precision: isMobileRenderer ? 'highp' : ((typeof isIGPU !== 'undefined' && isIGPU) ? 'mediump' : 'highp')
 });
-renderer.setPixelRatio(Math.min(typeof devicePixelRatio !== 'undefined' ? devicePixelRatio : 1, Q.pr));
+const initPR = typeof getTargetPixelRatio === 'function'
+  ? getTargetPixelRatio(Q)
+  : Math.min(typeof devicePixelRatio !== 'undefined' ? devicePixelRatio : 1, Q.pr);
+renderer.setPixelRatio(initPR);
 if (typeof THREE.ACESFilmicToneMapping !== 'undefined') {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.95;
@@ -53,19 +59,21 @@ scene.add(rim);
 
 let composer = null, bloomPass = null, postPass = null;
 const POST = {
-  uniforms: { tDiffuse: { value: null }, uCA: { value: 0 }, uT: { value: 0 }, uHurt: { value: 0 }, uSat: { value: 1 } },
+  uniforms: { tDiffuse: { value: null }, uCA: { value: 0 }, uT: { value: 0 }, uHurt: { value: 0 }, uSat: { value: 1 }, uMobile: { value: isMobileRenderer ? 1.0 : 0.0 } },
   vertexShader: `varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-  fragmentShader: `uniform sampler2D tDiffuse;uniform float uCA,uT,uHurt,uSat;varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse;uniform float uCA,uT,uHurt,uSat,uMobile;varying vec2 vUv;
   void main(){
     vec2 d=vUv-.5; float r2=dot(d,d);
-    vec2 off=d*(.0025+uCA*.02)*(.4+r2*3.);
+    float baseCA=mix(.0025, 0.0, uMobile);
+    float dynCA=mix(.02, .009, uMobile);
+    vec2 off=d*(baseCA+uCA*dynCA)*(.4+r2*3.);
     vec3 c=vec3(texture2D(tDiffuse,vUv+off).r,texture2D(tDiffuse,vUv).g,texture2D(tDiffuse,vUv-off).b);
     float l=dot(c,vec3(.299,.587,.114)); c=mix(vec3(l),c,uSat);
     float vig=smoothstep(.95,.25,length(d)*1.3);
     c*=mix(.5,1.,vig);
     c+=vec3(.5,.02,.12)*uHurt*(1.-vig)*.9;
     float n=fract(sin(dot(vUv*vec2(1234.5,4321.7)+uT,vec2(12.9898,78.233)))*43758.5453);
-    c+=(n-.5)*.03;
+    c+=(n-.5)*mix(.03, .007, uMobile);
     gl_FragColor=vec4(c,1.);
   }`
 };
@@ -73,6 +81,7 @@ const POST = {
 try {
   if (THREE.EffectComposer && THREE.UnrealBloomPass && THREE.RenderPass) {
     composer = new THREE.EffectComposer(renderer);
+    if (typeof composer.setPixelRatio === 'function') composer.setPixelRatio(initPR);
     composer.addPass(new THREE.RenderPass(scene, cam));
     bloomPass = new THREE.UnrealBloomPass(new THREE.Vector2(512, 512), 0.34, 0.34, 0.84);
     composer.addPass(bloomPass);
@@ -183,20 +192,62 @@ function edgeLines(geo, col, op = 0.9) {
   return new THREE.LineSegments(eg, mt);
 }
 
+function syncMobileViewportVars() {
+  if (typeof document === 'undefined' || !document.documentElement) return;
+  const isMob = (typeof isMobileUA !== 'undefined' && isMobileUA) || (typeof isTouch !== 'undefined' && isTouch);
+  if (!isMob) return;
+  const rootStyle = document.documentElement.style;
+  const vv = (typeof window !== 'undefined' && window.visualViewport) ? window.visualViewport : null;
+  const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+  if (document.body && document.body.classList) {
+    document.body.classList.toggle('is-fs', isFs);
+  }
+  const vTop = vv ? Math.max(0, Math.round(vv.offsetTop || 0)) : 0;
+  // Tính chính xác phần đáy bị thanh tab/địa chỉ trình duyệt che khi chưa toàn màn hình
+  const layoutH = (typeof window !== 'undefined' && window.innerHeight) ? window.innerHeight : 0;
+  const vvBotGap = vv ? Math.max(0, Math.round(layoutH - ((vv.offsetTop || 0) + vv.height))) : 0;
+  const nonFsPad = isFs ? 0 : 18;
+  const vBot = vvBotGap + nonFsPad;
+  rootStyle.setProperty('--vtop', vTop + 'px');
+  rootStyle.setProperty('--vbot', vBot + 'px');
+}
+
 function resize() {
   const vv = (typeof window !== 'undefined' && window.visualViewport) ? window.visualViewport : null;
-  const w = Math.max(1, Math.round(vv ? vv.width : innerWidth));
-  const h = Math.max(1, Math.round(vv ? vv.height : innerHeight));
+  const isMob = (typeof isMobileUA !== 'undefined' && isMobileUA) || (typeof isTouch !== 'undefined' && isTouch);
+  if (isMob && typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+    window.scrollTo(0, 0);
+  }
+  syncMobileViewportVars();
+  // Dùng innerWidth/innerHeight (đồng bộ 1:1 với hệ tọa độ clientX/clientY & position:fixed hit-test khi vào Fullscreen)
+  const w = Math.max(1, Math.round(innerWidth || (vv ? vv.width : 1)));
+  const h = Math.max(1, Math.round(innerHeight || (vv ? vv.height : 1)));
+  const pr = renderer.getPixelRatio();
   renderer.setSize(w, h, false);
-  if (composer) composer.setSize(w, h);
+  if (composer) {
+    if (typeof composer.setPixelRatio === 'function') composer.setPixelRatio(pr);
+    composer.setSize(w, h);
+    if (bloomPass && typeof bloomPass.setSize === 'function') {
+      bloomPass.setSize(Math.max(1, Math.round(w * pr)), Math.max(1, Math.round(h * pr)));
+    }
+  }
   cam.aspect = w / h;
   cam.updateProjectionMatrix();
-  const px = h * renderer.getPixelRatio() / (2 * Math.tan(cam.fov * Math.PI / 360));
+  const px = h * pr / (2 * Math.tan(cam.fov * Math.PI / 360));
   if (typeof pMat !== 'undefined') pMat.uniforms.uS.value = px;
   if (typeof dustMat !== 'undefined') dustMat.uniforms.uS.value = px;
 }
+
+function scheduleViewportSync() {
+  resize();
+  setTimeout(resize, 100);
+  setTimeout(resize, 280);
+  setTimeout(resize, 500);
+}
+
 addEventListener('resize', resize);
-addEventListener('orientationchange', () => setTimeout(resize, 120));
+addEventListener('orientationchange', scheduleViewportSync);
 if (typeof window !== 'undefined' && window.visualViewport) {
   window.visualViewport.addEventListener('resize', resize);
+  window.visualViewport.addEventListener('scroll', syncMobileViewportVars);
 }
