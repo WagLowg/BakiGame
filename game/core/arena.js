@@ -2488,27 +2488,97 @@ function attachThemeDetailsAndFX(styleIdx, rootGroup, anim) {
       anim.mists.push({ m: ms, a, r: R + 12, y: 2.5, spd: 0.035, ph: i * 1.2 });
     }
   } else if (styleIdx === 1) {
-    /* --- 2. HỒNG MA QUÁN: Thảm nhung đỏ hoàng gia viền vàng, rào sắt nhọn, vạc lửa, đàn dơi bay & sương đỏ --- */
-    const carpetMat = new THREE.MeshStandardMaterial({ color: _art && _art.gothicCarpet ? 0xffffff : 0x7d0b22, map: _art ? _art.gothicCarpet : null, roughness: 0.86, metalness: 0.08 });
-    const trimMat = new THREE.MeshStandardMaterial({ color: 0xd4a446, roughness: 0.4, metalness: 0.65 });
+    /* --- 2. HỒNG MA QUÁN: Thảm nhung đỏ hoàng gia 4 nhánh + Thảm tròn đại sảnh trung tâm (bám sàn mượt, 0% cắt xén/Z-fighting!) --- */
+    const carpetMat = new THREE.MeshStandardMaterial({
+      color: _art && _art.gothicCarpet ? 0xffffff : 0x7d0b22,
+      map: _art ? _art.gothicCarpet : null,
+      roughness: 0.86,
+      metalness: 0.08,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2
+    });
+    const velvetMat = new THREE.MeshStandardMaterial({
+      color: 0x6e081c,
+      emissive: 0x260208,
+      emissiveIntensity: 0.35,
+      roughness: 0.88,
+      metalness: 0.06,
+      polygonOffset: true,
+      polygonOffsetFactor: -3,
+      polygonOffsetUnits: -3
+    });
+    const trimMat = new THREE.MeshStandardMaterial({
+      color: 0xd4a446,
+      emissive: 0x3b2606,
+      emissiveIntensity: 0.25,
+      roughness: 0.38,
+      metalness: 0.68,
+      polygonOffset: true,
+      polygonOffsetFactor: -4,
+      polygonOffsetUnits: -4
+    });
     const ironMat = new THREE.MeshStandardMaterial({ color: 0x160c10, metalness: 0.75, roughness: 0.35 });
     const batMat = new THREE.MeshBasicMaterial({ color: 0x1a0308, side: THREE.DoubleSide });
 
-    // Thảm nhung đỏ viền vàng uốn bám theo độ gồ ghề của mặt sàn đá lâu đài
-    for (let k = 0; k < 2; k++) {
-      const rGeo = new THREE.PlaneGeometry(5.6, R * 1.9, 6, 36);
-      rGeo.rotateX(-Math.PI / 2);
-      if (k === 1) rGeo.rotateY(Math.PI / 2);
-      const rp = rGeo.attributes && rGeo.attributes.position;
-      if (rp && rp.array) {
-        for (let vi = 0; vi < rp.array.length; vi += 3) {
-          rp.array[vi + 1] = getFloorRelief(rp.array[vi], rp.array[vi + 2]) + 0.04;
+    const liftToFloor = (geo, liftY) => {
+      const p = geo.attributes && geo.attributes.position;
+      if (p && p.array) {
+        for (let vi = 0; vi < p.array.length; vi += 3) {
+          p.array[vi + 1] = getFloorRelief(p.array[vi], p.array[vi + 2]) + liftY;
         }
-        rp.needsUpdate = true;
-        if (typeof rGeo.computeVertexNormals === 'function') rGeo.computeVertexNormals();
+        p.needsUpdate = true;
+        if (typeof geo.computeVertexNormals === 'function') geo.computeVertexNormals();
       }
-      const runner = new THREE.Mesh(rGeo, carpetMat);
-      detailMid.add(runner);
+      return geo;
+    };
+
+    // 4 nhánh thảm riêng biệt (Bắc / Nam / Đông / Tây) chạy từ rìa thảm tròn trung tâm (5.2m) ra tới 27.6m — không cắt nhau, không tràn rìa!
+    const innerR = 5.2;
+    const outerR = R - 2.4; // 27.6m — nằm gọn bên trong tường năng lượng R=30
+    const armLen = outerR - innerR;
+    const armMid = (innerR + outerR) * 0.5;
+    const armW = 5.2;
+
+    for (let dir = 0; dir < 4; dir++) {
+      const ang = dir * (Math.PI / 2);
+      const rGeo = new THREE.PlaneGeometry(armW, armLen, 8, 30);
+      rGeo.rotateX(-Math.PI / 2);
+      rGeo.translate(0, 0, armMid);
+      if (ang) rGeo.rotateY(ang);
+      liftToFloor(rGeo, 0.11);
+      detailMid.add(new THREE.Mesh(rGeo, carpetMat));
+
+      // Nẹp viền vàng đồng kết thúc gọn đẹp ở đầu ngoài mỗi nhánh thảm
+      const capGeo = new THREE.PlaneGeometry(armW + 0.36, 0.52, 6, 2);
+      capGeo.rotateX(-Math.PI / 2);
+      capGeo.translate(0, 0, outerR + 0.12);
+      if (ang) capGeo.rotateY(ang);
+      liftToFloor(capGeo, 0.125);
+      detailMid.add(new THREE.Mesh(capGeo, trimMat));
+    }
+
+    // Thảm tròn Hoàng Gia Đại Sảnh ngay tâm (0,0) kết nối liền mạch 4 nhánh thảm
+    const centerDiskGeo = new THREE.CircleGeometry(5.65, 36);
+    centerDiskGeo.rotateX(-Math.PI / 2);
+    liftToFloor(centerDiskGeo, 0.13);
+    detailMid.add(new THREE.Mesh(centerDiskGeo, velvetMat));
+
+    for (const [rIn, rOut, lift] of [[5.32, 5.72, 0.142], [4.45, 4.68, 0.142], [1.95, 2.15, 0.142]]) {
+      const ringGeo = new THREE.RingGeometry(rIn, rOut, 36);
+      ringGeo.rotateX(-Math.PI / 2);
+      liftToFloor(ringGeo, lift);
+      detailMid.add(new THREE.Mesh(ringGeo, trimMat));
+    }
+    // Hoa văn 8 cánh Gothic bằng vàng đồng trên thảm trung tâm
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * TAU;
+      const spokeGeo = new THREE.PlaneGeometry(0.22, 2.3, 1, 4);
+      spokeGeo.rotateX(-Math.PI / 2);
+      spokeGeo.translate(0, 0, 3.28);
+      spokeGeo.rotateY(a);
+      liftToFloor(spokeGeo, 0.144);
+      detailMid.add(new THREE.Mesh(spokeGeo, trimMat));
     }
 
     // Hàng rào sắt rèn Gothic bám theo đường bờ đá bất đối xứng

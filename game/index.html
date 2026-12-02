@@ -22,10 +22,23 @@
 <div class="hud" id="tl" hidden>
   <div class="lab">Điểm</div>
   <div id="score">0</div>
-  <div class="row"><span class="lab">Đợt</span><b id="wave">1</b><span class="lab">Cấp</span><b id="lv">1</b></div>
+  <div class="row"><span class="lab">Đợt</span><b id="wave">1</b><span class="lab" id="lvLab">Cấp</span><b id="lv">1</b></div>
   <div id="stageBadge" class="stage-badge">🌸 ĐỀN HAKUREI</div>
+  <div id="gachaHud" hidden></div>
   <div id="combo" hidden></div>
+  <div id="upgHint" class="upg-hint desk-only" hidden></div>
   <div id="chips"></div>
+</div>
+<div class="hud" id="upgOverlay" hidden>
+  <div class="upg-ov-box">
+    <div class="upg-ov-head">
+      <b id="upgOvTitle">⚡ NÂNG CẤP &amp; CHỈ SỐ CHIẾN HẠM</b>
+      <span class="lab" id="upgOvKey">GIỮ TAB ĐỂ XEM</span>
+    </div>
+    <div class="upg-ov-stats" id="upgOvStats"></div>
+    <div class="upg-ov-mods" id="upgOvMods" hidden></div>
+    <div class="upg-ov-grid" id="upgOvGrid"></div>
+  </div>
 </div>
 <div class="hud" id="boss" hidden>
   <div class="bossTop"><span class="lab" id="bossName">Lõi Hư Không</span><span class="lab" id="bossInfo"></span></div>
@@ -101,6 +114,22 @@
       <div class="color-palette" id="colorPalette"></div>
     </div>
 
+    <!-- Bộ Chọn Chế Độ Chơi (Chiến Dịch 100 Màn vs Vô Tận Endless) -->
+    <div class="mode-picker-wrap" id="modePickerWrap">
+      <div class="lab" style="margin-bottom:6px">CHẾ ĐỘ CHƠI</div>
+      <div class="mode-grid" id="modeGrid">
+        <button type="button" class="mode-btn active" data-mode="campaign">
+          <b>⚔️ CHIẾN DỊCH (100 MÀN)</b>
+          <span class="m-sub">Qua màn nâng cấp · Quái rớt tiền · Đổi thẻ · Gacha Boss</span>
+        </button>
+        <button type="button" class="mode-btn" data-mode="endless">
+          <b>♾️ VÔ TẬN (ENDLESS)</b>
+          <span class="m-sub">Chế độ cổ điển · Nhặt XP lên cấp · Không giới hạn màn</span>
+        </button>
+      </div>
+      <div class="m-desc-box" id="modeDesc">⚔️ Vượt 100 màn mở khóa độ khó cao hơn, qua màn nâng cấp bằng tiền &amp; Gacha sau Boss</div>
+    </div>
+
     <!-- Bộ Chọn 4 Cấp Độ Khó (Difficulty Selector) -->
     <div class="diff-picker-wrap" id="diffPickerWrap">
       <div class="lab" style="margin-bottom:6px">CẤP ĐỘ KHÓ</div>
@@ -162,6 +191,7 @@
         <kbd>F</kbd><span>Bật/tắt tự bắn</span>
         <kbd>Space · Chuột phải</kbd><span>Lướt né (miễn sát thương)</span>
         <kbd>Esc · M</kbd><span>Tạm dừng · Tắt tiếng</span>
+        <kbd>Tab</kbd><span>Giữ để xem nâng cấp &amp; chỉ số</span>
         <kbd>N</kbd><span>Đổi bài nhạc tiếp theo</span>
       </div>
       <div class="ctrl ctrl-xbox" id="ctrlXbox" hidden>
@@ -197,6 +227,10 @@
         <div class="gp-keys">
           <span class="gp-sys" title="Nút Menu"><svg viewBox="0 0 20 20" aria-label="Menu"><path d="M4.5 6.2h11M4.5 10h11M4.5 13.8h11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
         </div><span>Tạm dừng · Bắt đầu nhanh</span>
+
+        <div class="gp-keys">
+          <span class="gp-svg" title="Mũi tên lên (D-Pad ↑)"><svg viewBox="0 0 28 28" aria-label="D-Pad lên"><path d="M10.5 3.5h7v7h7v7h-7v7h-7v-7h-7v-7h7z" fill="rgba(255,255,255,.10)" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M14 5.5l2.8 3.6h-5.6z" fill="#ffc04d"/></svg></span>
+        </div><span>Giữ để xem nâng cấp &amp; chỉ số</span>
 
         <div class="gp-keys">
           <span class="gp-sys" title="Nút View"><svg viewBox="0 0 20 20" aria-label="View"><rect x="4" y="4.5" width="7.2" height="6.2" rx="1" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="8.8" y="9.3" width="7.2" height="6.2" rx="1" fill="#140926" stroke="currentColor" stroke-width="1.5"/></svg></span>
@@ -355,6 +389,77 @@
   </div>
 </div>
 
+<!-- TRẠM NÂNG CẤP QUA MÀN & TRẠM NGHỈ HẬU BOSS (CHIẾN DỊCH) -->
+<div class="screen" id="shopScreen" hidden>
+  <div class="cab wide shop-cab">
+    <h2 class="shop-title" id="shopTitle">⚙️ TRẠM NÂNG CẤP TÀU</h2>
+    <p class="tag small" id="shopSub"></p>
+    <div class="shop-bar">
+      <div class="shop-pill gold">💰 VÀNG: <b id="shopGold">0</b></div>
+      <div class="shop-pill hp">❤️ GIÁP: <b id="shopHpTxt">100 / 100</b></div>
+      <div class="shop-pill ticket" id="shopTicketPill" hidden>🎟️ VÉ GACHA: <b id="shopTickets">0</b></div>
+    </div>
+    <div class="shop-mods" id="shopModsBar" hidden></div>
+
+    <div class="lab" id="shopPickHint">CHỌN 1 NÂNG CẤP MIỄN PHÍ CHO TÀU</div>
+    <div class="cards" id="shopCards"></div>
+    <div class="shop-actions">
+      <button type="button" class="ghost sm" id="shopRerollBtn">🎲 ĐỔI NÂNG CẤP (50 💰)</button>
+      <button type="button" class="ghost sm" id="shopQuickHealBtn">❤️ SỬA +35% GIÁP</button>
+    </div>
+
+    <!-- Khu vực Trạm Nghỉ Hậu Boss: Kệ Shop Lõi Xịn (3 ô) + Hồi Đầy Giáp + 1 Buff + Gacha Định Mệnh -->
+    <div class="shop-boss-zone" id="shopBossZone" hidden>
+      <div class="shop-section" id="bossRelicSection">
+        <div class="lab">💎 CỬA HÀNG LÕI XỊN ĐỘC QUYỀN — 3 Ô LỰA CHỌN (CHỈ BÁN BẰNG VÀNG)</div>
+        <div class="shop-relics" id="shopRelics"></div>
+      </div>
+
+      <div class="shop-section">
+        <div class="lab">🛠️ DỊCH VỤ TRẠM NGHỈ BOSS (CHỈ CHỌN 1 BUFF)</div>
+        <div class="shop-services">
+          <button type="button" class="ghost sm" id="shopFullHealBtn">❤️ HỒI ĐẦY GIÁP</button>
+          <button type="button" class="ghost sm boss-buff-btn" data-buff="dmg" data-label="⚔️ +12% DMG">⚔️ +12% DMG</button>
+          <button type="button" class="ghost sm boss-buff-btn" data-buff="spd" data-label="🚀 +8% TỐC">🚀 +8% TỐC</button>
+          <button type="button" class="ghost sm boss-buff-btn" data-buff="hp" data-label="🛡️ +30 GIÁP">🛡️ +30 GIÁP</button>
+        </div>
+      </div>
+
+      <div class="shop-section gacha-box">
+        <div class="lab">🎰 GACHA ĐỊNH MỆNH (1 LẦN MỖI BOSS · NHẬN NGAY KHÔNG THỂ TỪ CHỐI)</div>
+        <p class="gacha-note">Quay ra ngẫu nhiên <b>Phước Lành (Buff)</b> hoặc <b>Lời Nguyền (Debuff)</b> (có bảo hiểm Pity, tối đa 2 lần liên tiếp cùng loại) và <b>áp dụng ngay lập tức</b>! Dính <b>Debuff</b> càng nặng thưởng càng cao (<b>+15%→30% Vàng &amp; +10→25 Giáp</b>; vượt trần Vàng 3.5× tự đổi thành <b>+20 Giáp &amp; +5% DMG</b>)!</p>
+        <button type="button" class="btn sm gacha-roll-btn" id="gachaRollBtn">🎰 RÚT GACHA ĐỊNH MỆNH</button>
+        <div class="gacha-card" id="gachaResultBox" hidden>
+          <div id="gachaCardBody"></div>
+        </div>
+        <div class="gacha-status" id="gachaStatus"></div>
+      </div>
+    </div>
+
+    <div class="shop-footer">
+      <button type="button" class="btn" id="shopNextBtn">TIẾP TỤC MÀN SAU ▶</button>
+    </div>
+  </div>
+</div>
+
+<!-- CHIẾN THẮNG CHIẾN DỊCH 100 MÀN -->
+<div class="screen" id="victoryScreen" hidden>
+  <div class="cab">
+    <h1 class="logo sm" style="font-size:clamp(34px,9vw,68px)">PHÁ ĐẢO<br>100 MÀN!</h1>
+    <p class="tag">Bạn đã chinh phục trọn vẹn 100 màn Chiến Dịch và đánh bại Lõi Hư Không Tối Thượng!</p>
+    <div class="vic-unlock" id="vicUnlock" hidden></div>
+    <div class="stats" style="grid-template-columns:repeat(3,1fr)">
+      <div class="stat"><span class="lab">Điểm</span><b id="vicScore">0</b></div>
+      <div class="stat"><span class="lab">Vàng</span><b id="vicGold">0</b></div>
+      <div class="stat"><span class="lab">Hạ gục</span><b id="vicKills">0</b></div>
+    </div>
+    <div class="vic-actions">
+      <button type="button" class="btn" id="vicEndlessBtn">♾️ TIẾP TỤC VÔ TẬN (MÀN 101+)</button>
+      <button type="button" class="ghost" id="vicFinishBtn">🏆 KẾT THÚC &amp; GHI DANH</button>
+    </div>
+  </div>
+</div>
+
 <!-- TẠM DỪNG -->
 <div class="screen" id="pause" hidden>
   <div class="cab">
@@ -373,7 +478,7 @@
     <div class="stats">
       <div class="stat"><span class="lab">Điểm</span><b id="oScore">0</b></div>
       <div class="stat"><span class="lab">Đợt</span><b id="oWave">0</b></div>
-      <div class="stat"><span class="lab">Cấp</span><b id="oLv">0</b></div>
+      <div class="stat"><span class="lab" id="oLvLab">Cấp</span><b id="oLv">0</b></div>
       <div class="stat"><span class="lab">Hạ gục</span><b id="oKills">0</b></div>
     </div>
     <div class="best" id="bestO"></div>
@@ -425,7 +530,10 @@
 <script src="entities/bosses.js"></script>
 
 <!-- Hệ thống Game (Systems) -->
+<script src="systems/cores-minor.js"></script>
+<script src="systems/cores-extra.js"></script>
 <script src="systems/upgrades.js"></script>
+<script src="systems/campaign.js"></script>
 <script src="systems/combat.js"></script>
 <script src="systems/wave.js"></script>
 <script src="network/sync.js"></script>

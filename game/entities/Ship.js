@@ -253,12 +253,17 @@ class Ship extends Entity {
     }
     if (this.ult < this.maxUlt || this.ultActive > 0 || this.ultCooldown > 0) return;
     this.ult = 0;
-    this.ultActive = this.ultDuration;
+    const extDur = this.ultDuration;
+    this.ultActive = extDur;
     const curW = (typeof G !== 'undefined' && G) ? G.wave : 1;
     const extraRest = curW > 10 ? Math.min(4.0, (curW - 10) * 0.15) : 0;
-    this.ultCooldown = this.ultDuration + 4.0 + extraRest;
+    const cdRed = (this.S && this.S.ultCdRed) ? this.S.ultCdRed : 0;
+    this.ultCooldown = extDur + Math.max(2.0, 4.0 + extraRest - cdRed);
     this.ultTimer = 0.05;
-    this.inv = this.ultDuration;
+    this.inv = extDur;
+    if (this.S && this.S.ultHealAdd > 0) {
+      this.S.hp = Math.min(this.S.maxHp, this.S.hp + this.S.ultHealAdd);
+    }
     if (sfx.ult) sfx.ult(this.shipClass);
     if (this.local && typeof gpRumble === 'function') gpRumble(420, 0.85, 1.0, 5);
     rawScreenFlash(0.45);
@@ -269,8 +274,9 @@ class Ship extends Entity {
       q(['U', this.id, this.shipClass, r2(this.pos.x), r2(this.pos.z), r2(this.aim.x), r2(this.aim.z)]);
     }
 
-    // Sóng xung kích mở màn xóa sạch đạn địch toàn bản đồ
-    playerShockwave(this, this.pos.x, this.pos.z, 22, 160, this.colorHex);
+    // Sóng xung kích mở màn xóa sạch đạn địch toàn bản đồ (sát thương scale theo S.dmg & ultDmgMul!)
+    const uDmg = (this.S ? this.S.dmg : 10) * ((this.S && this.S.ultDmgMul) ? this.S.ultDmgMul : 1);
+    playerShockwave(this, this.pos.x, this.pos.z, 22, Math.max(150, uDmg * 11), this.colorHex);
     rawEmit(this.pos.x, 0.7, this.pos.z, this.colorHex, 55, 16, 0.85);
 
     const baseAng = Math.atan2(this.aim.x, this.aim.z);
@@ -281,36 +287,29 @@ class Ship extends Entity {
         rawBanner('BÃO TỐ LÔI ĐÌNH', 'Song Lôi Quang Cực Đại & Bão Lông Vũ Điện Từ!');
         for (const sOff of [-0.55, 0.55]) {
           const sx = this.pos.x + rx * sOff, sz = this.pos.z + rz * sOff;
-          playerBeam(this, sx, sz, sx + this.aim.x * 36, sz + this.aim.z * 36, 1.15, 0.45, this.colorHex, 240);
+          playerBeam(this, sx, sz, sx + this.aim.x * 36, sz + this.aim.z * 36, 1.15, 0.45, this.colorHex, Math.max(220, uDmg * 15));
         }
         spawnFeatherBarrage(this, 12, 1.35, 34, this.colorHex, 5, 1.65, baseAng);
-        const origRate = this.S.rate;
-        const origSpd = this.S.speed;
-        this.S.rate *= 2.8;
-        this.S.speed *= 1.35;
-        setTimeout(() => {
-          this.S.rate = origRate;
-          this.S.speed = origSpd;
-        }, this.ultDuration * 1000);
+        // Tăng tốc bắn & tốc độ bay trong khi ultActive > 0 được áp dụng động trong main.js (KHÔNG dùng setTimeout để tránh ghi đè chỉ số khi pause/nâng cấp!)
         break;
 
       case 'colossus':
         rawBanner('TẬN THẾ NHIỆT HẠCH', 'Sóng Supernova Toàn Bản Đồ & Bão Đại Bác 360°!');
-        playerShockwave(this, this.pos.x, this.pos.z, 28, 420, 0xff5522);
+        playerShockwave(this, this.pos.x, this.pos.z, 28, Math.max(380, uDmg * 24), 0xff5522);
         spawnFeatherBarrage(this, 18, TAU * 0.95, 26, 0xff6622, 4, 2.0, baseAng);
         break;
 
       case 'phantom':
         rawBanner('BĂNG PHONG TUYỆT KỸ', 'Song Hàn Băng Laser & Bão Lông Vũ Pha Lê!');
-        G.slow = 6.0;
+        if (typeof enemies !== 'undefined' && Array.isArray(enemies)) {
+          for (const e of enemies) if (e && !e.dead && e.hp > 0) e.chillT = Math.max(e.chillT || 0, 4.0);
+        }
         for (const sOff of [-0.52, 0.52]) {
           const sx = this.pos.x + rx * sOff, sz = this.pos.z + rz * sOff;
-          playerBeam(this, sx, sz, sx + this.aim.x * 38, sz + this.aim.z * 38, 1.3, 0.5, 0xb88cff, 260);
+          playerBeam(this, sx, sz, sx + this.aim.x * 38, sz + this.aim.z * 38, 1.3, 0.5, 0xb88cff, Math.max(240, uDmg * 16));
         }
         spawnFeatherBarrage(this, 14, 1.5, 36, 0x55f0ff, 6, 1.75, baseAng);
-        const origCrit = this.S.crit;
-        this.S.crit = 1.0;
-        setTimeout(() => { this.S.crit = origCrit; }, this.ultDuration * 1000);
+        // 100% Chí Mạng khi ultActive > 0 được áp dụng động trong main.js (an toàn khi tạm dừng/nâng cấp!)
         break;
 
       case 'dronemaster':
@@ -319,7 +318,7 @@ class Ship extends Entity {
           const ang = (i / 6) * TAU;
           const ex = this.pos.x + Math.cos(ang) * 28;
           const ez = this.pos.z + Math.sin(ang) * 28;
-          playerBeam(this, this.pos.x, this.pos.z, ex, ez, 0.95, 0.55, 0x2fe0d0, 280);
+          playerBeam(this, this.pos.x, this.pos.z, ex, ez, 0.95, 0.55, 0x2fe0d0, Math.max(240, uDmg * 16));
         }
         spawnFeatherBarrage(this, 12, TAU * 0.92, 30, 0x2fe0d0, 5, 1.6, baseAng);
         break;

@@ -37,6 +37,11 @@ addEventListener('keydown', e => {
     return;
   }
   keys[e.code] = true;
+  if (e.code === 'Tab' && state === 'play' && !ovl) {
+    e.preventDefault();
+    if (typeof setUpgradeOverlay === 'function') setUpgradeOverlay('tab', true);
+    return;
+  }
   if (e.code === 'Space') { e.preventDefault(); dash(); }
   if (e.code === 'KeyQ' || e.code === 'KeyE') { e.preventDefault(); useUltimate(); }
   if (e.code === 'KeyF' && state === 'play' && !ovl) {
@@ -53,6 +58,7 @@ addEventListener('keydown', e => {
     else if (state === 'play') pause(); else if (state === 'pause') resume();
   }
   if (state === 'levelup' && !ovl && /^Digit[1-3]$/.test(e.code)) choose(+e.code.slice(5) - 1);
+  if (state === 'shop' && !ovl && /^Digit[1-3]$/.test(e.code) && typeof pickShopUpgrade === 'function') pickShopUpgrade(+e.code.slice(5) - 1);
   if (e.code === 'Enter') {
     if (state === 'menu' && !$('menu').hidden) start();
     else if (state === 'over' && isHost() && !$('againBtn').hidden) $('againBtn').click();
@@ -73,11 +79,15 @@ function clearTouchSticks() {
   }
 }
 
-addEventListener('keyup', e => keys[e.code] = false);
+addEventListener('keyup', e => {
+  keys[e.code] = false;
+  if (e.code === 'Tab' && typeof setUpgradeOverlay === 'function') setUpgradeOverlay('tab', false);
+});
 addEventListener('blur', () => {
   for (const k in keys) keys[k] = false;
   mouse.down = false;
   clearTouchSticks();
+  if (typeof setUpgradeOverlay === 'function') setUpgradeOverlay('all', false);
   if (state === 'play' && !online()) pause();
 });
 document.addEventListener('visibilitychange', () => {

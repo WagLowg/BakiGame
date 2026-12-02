@@ -9,6 +9,11 @@ const T = {
   shooter:  { hp: 30,   spd: 3.6, r: 0.8,  y: 0.95, col: 0x9a7bff, xp: 2,  sc: 20,   dmg: 10, range: 13, fire: 2.1, face: 1 },
   splitter: { hp: 50,   spd: 3.3, r: 1.0,  y: 1.05, col: 0x2fe0b5, xp: 3,  sc: 30,   dmg: 14, face: 1 },
   tank:     { hp: 150,  spd: 2.3, r: 1.2,  y: 0.9,  col: 0xff9a3d, xp: 6,  sc: 60,   dmg: 24, face: 1 },
+  lancer:   { hp: 34,   spd: 4.4, r: 0.82, y: 0.9,  col: 0xff3b7f, xp: 2,  sc: 32,   dmg: 16, face: 1 },
+  sniper:   { hp: 28,   spd: 3.1, r: 0.78, y: 1.0,  col: 0x38f0ff, xp: 3,  sc: 40,   dmg: 14, range: 17, fire: 3.4, face: 1 },
+  bomber:   { hp: 26,   spd: 6.2, r: 0.72, y: 0.85, col: 0xffae22, xp: 2,  sc: 35,   dmg: 22, face: 1 },
+  shielder: { hp: 78,   spd: 2.9, r: 1.0,  y: 0.95, col: 0x4da6ff, xp: 4,  sc: 55,   dmg: 16, range: 12, fire: 2.6, face: 1 },
+  healer:   { hp: 46,   spd: 3.4, r: 0.85, y: 1.05, col: 0x4dff9b, xp: 4,  sc: 60,   dmg: 10, range: 13, fire: 3.2, face: 1 },
   mini:     { hp: 12,   spd: 6.8, r: 0.5,  y: 0.6,  col: 0x2fe0b5, xp: 1,  sc: 5,    dmg: 8,  face: 1 },
   boss:     { hp: 1100, spd: 2.6, r: 2.7,  y: 2.9,  col: 0xd62828, xp: 40, sc: 1500, dmg: 30, boss: 1, heavy: 1 },
   queen:    { hp: 1500, spd: 0,   r: 2.4,  y: 2.1,  col: 0xffb020, xp: 45, sc: 3000, dmg: 28, boss: 1, heavy: 1 },
@@ -218,15 +223,18 @@ const bulletGeo = new THREE.SphereGeometry(0.22, 12, 8);
 const bulletShellGeo = new THREE.SphereGeometry(0.30, 12, 8);
 const PB = pool(() => {
   const m = new THREE.Group();
-  const halo = (typeof darkHalo === 'function') ? darkHalo(1.35, 0.72) : null;
+  const isMob = typeof isMobilePerf === 'function' && isMobilePerf();
+  // Trên Mobile: bỏ lớp halo & shell phụ để giảm 50% draw calls khi bắn nhiều đạn (PC giữ nguyên 4 lớp đầy đủ!)
+  const halo = (!isMob && typeof darkHalo === 'function') ? darkHalo(1.35, 0.72) : null;
   if (halo) { halo.position.y = -0.14; m.add(halo); }
-  const shell = new THREE.Mesh(bulletShellGeo, new THREE.MeshBasicMaterial({ color: 0xffb547, transparent: true, opacity: 0.78 }));
+  const shell = isMob ? null : new THREE.Mesh(bulletShellGeo, new THREE.MeshBasicMaterial({ color: 0xffb547, transparent: true, opacity: 0.78 }));
   const core = new THREE.Mesh(bulletGeo, new THREE.MeshBasicMaterial({ color: 0xffffff }));
-  shell.renderOrder = 4;
+  if (shell) shell.renderOrder = 4;
   core.renderOrder = 5;
   const gl = glow(0xffb547, 1.4, 0.82, true);
   gl.renderOrder = 3;
-  m.add(shell, core, gl);
+  if (shell) m.add(shell, core, gl);
+  else m.add(core, gl);
   scene.add(m);
   return new PlayerBullet(m, core, gl, shell, halo);
 });
@@ -436,11 +444,13 @@ const gemMat = new THREE.MeshStandardMaterial({
   opacity: 0.76,
   flatShading: true
 });
+const gemGlowMat = new THREE.SpriteMaterial({ map: typeof glowTex !== 'undefined' ? glowTex : null, color: 0x3ad6b4, transparent: true, opacity: 0.28, blending: THREE.AdditiveBlending, depthWrite: false });
 const GM = pool(() => {
   const m = new THREE.Mesh(gemGeo, gemMat);
   m.scale.set(0.95, 0.72, 0.95);
   m.renderOrder = 1;
-  const gGlow = glow(0x3ad6b4, 0.44, 0.24);
+  const gGlow = new THREE.Sprite(gemGlowMat);
+  gGlow.scale.setScalar(0.46);
   gGlow.renderOrder = 1;
   m.add(gGlow);
   scene.add(m);
@@ -452,7 +462,8 @@ const PK_TYPES = {
   heal:   { col: 0x22ff88, hex: '#22ff88', short: '+HP',  label: 'NANO HEAL',  msg: '+40 GIÁP' },
   magnet: { col: 0x00d4ff, hex: '#00d4ff', short: 'HÚT',  label: 'MAGNET',     msg: 'HÚT SẠCH TINH THỂ' },
   nuke:   { col: 0xff3322, hex: '#ff3b2f', short: 'EMP',  label: 'EMP NUKE',   msg: 'QUÉT SẠCH CHIẾN TRƯỜNG' },
-  boost:  { col: 0xffd23a, hex: '#ffd23a', short: 'X2',   label: 'SUPERCHARGE',msg: 'X2 SÁT THƯƠNG (10s)' }
+  boost:  { col: 0xffd23a, hex: '#ffd23a', short: 'X2',   label: 'SUPERCHARGE',msg: 'X2 SÁT THƯƠNG (10s)' },
+  ticket: { col: 0xe86bff, hex: '#f08cff', short: 'VÉ',   label: '🎟️ VÉ GACHA!', msg: '+1 VÉ GACHA ĐỊNH MỆNH' }
 };
 
 function makePickupBadgeMat(text, hexCol) {
@@ -490,7 +501,8 @@ const pkBadgeMats = {
   heal:   makePickupBadgeMat(PK_TYPES.heal.short, PK_TYPES.heal.hex),
   magnet: makePickupBadgeMat(PK_TYPES.magnet.short, PK_TYPES.magnet.hex),
   nuke:   makePickupBadgeMat(PK_TYPES.nuke.short, PK_TYPES.nuke.hex),
-  boost:  makePickupBadgeMat(PK_TYPES.boost.short, PK_TYPES.boost.hex)
+  boost:  makePickupBadgeMat(PK_TYPES.boost.short, PK_TYPES.boost.hex),
+  ticket: makePickupBadgeMat(PK_TYPES.ticket.short, PK_TYPES.ticket.hex)
 };
 
 // Hình khối dùng chung cho 4 vật phẩm 3D sắc nét (phóng to 1.32x, đổ khối PBR thật, KHÔNG chói Bloom ở mức Cao!)
@@ -651,12 +663,26 @@ const PK = pool(() => {
   meshBoost.add(boltCoreBack, boltTop, boltMid, boltBot, boostCageA, boostCageB);
   inner.add(meshBoost);
 
+  // === MÔ HÌNH 5: VÉ GACHA ĐỊNH MỆNH — TẤM VÉ PHA LÊ TÍM VIỀN HOÀNG KIM (🎟️) CỰC HIẾM ===
+  const tktBodyMat = new THREE.MeshStandardMaterial({ color: 0x9b3dff, emissive: 0x5c18a8, emissiveIntensity: 0.45, metalness: 0.5, roughness: 0.28 });
+  const tktGoldMat = new THREE.MeshStandardMaterial({ color: 0xf0be42, emissive: 0x8c620a, emissiveIntensity: 0.35, metalness: 0.8, roughness: 0.24 });
+  const meshTicket = new THREE.Group();
+  const tktPlate = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.46, 0.08), tktBodyMat);
+  const tktTopRim = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.06, 0.11), tktGoldMat); tktTopRim.position.y = 0.23;
+  const tktBotRim = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.06, 0.11), tktGoldMat); tktBotRim.position.y = -0.23;
+  const tktGem = new THREE.Mesh(new THREE.OctahedronGeometry(0.16, 0), tktGoldMat); tktGem.position.z = 0.06;
+  const tktRing = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.036, 8, 20), tktGoldMat);
+  tktRing.rotation.x = 0.45;
+  meshTicket.add(tktPlate, tktTopRim, tktBotRim, tktGem, tktRing);
+  inner.add(meshTicket);
+
   scene.add(m);
   return new PickupItem(m, inner, gl, floorRing, {
     heal: meshHeal,
     magnet: meshMag,
     nuke: meshNuke,
-    boost: meshBoost
+    boost: meshBoost,
+    ticket: meshTicket
   }, {
     outerRing,
     beam,
@@ -703,11 +729,11 @@ const netEn = new Map();
 
 /* ---------- Mô Hình Quái Thường Theo 5 Khu Vực Map Touhou (Trừ Boss) ---------- */
 const BIOME_MOB_COLS = [
-  { chaser: 0xff4769, mini: 0xff9ec4, shooter: 0xffb84d, splitter: 0xff5a7a, tank: 0xd93848 }, // 0: Hakurei
-  { chaser: 0xe61e4a, mini: 0xff5277, shooter: 0xd8dce8, splitter: 0xff294d, tank: 0x8f1232 }, // 1: Scarlet
-  { chaser: 0x45d9ff, mini: 0x9cebff, shooter: 0x70c8ff, splitter: 0x9a82ff, tank: 0x2c88cc }, // 2: Hồ Sương Tuyết
-  { chaser: 0x52f0a8, mini: 0xb8ff7a, shooter: 0xffd65a, splitter: 0x38d996, tank: 0x2e8a5c }, // 3: Rừng Trúc
-  { chaser: 0xd946ef, mini: 0xff6bd6, shooter: 0x9a7bff, splitter: 0xff4fa4, tank: 0x6b2fd9 }  // 4: Kết Giới
+  { chaser: 0xff4769, mini: 0xff9ec4, shooter: 0xffb84d, splitter: 0xff5a7a, tank: 0xd93848, lancer: 0xff3b5c, sniper: 0xffc857, bomber: 0xff6b2b, shielder: 0xe64560, healer: 0x62f5a8 }, // 0: Hakurei
+  { chaser: 0xe61e4a, mini: 0xff5277, shooter: 0xd8dce8, splitter: 0xff294d, tank: 0x8f1232, lancer: 0xff1e4d, sniper: 0xffd275, bomber: 0xff3855, shielder: 0xb81a3d, healer: 0x7cf5c4 }, // 1: Scarlet
+  { chaser: 0x45d9ff, mini: 0x9cebff, shooter: 0x70c8ff, splitter: 0x9a82ff, tank: 0x2c88cc, lancer: 0x38e8ff, sniper: 0x8cf4ff, bomber: 0x68b8ff, shielder: 0x4da6ff, healer: 0x72ffd4 }, // 2: Hồ Sương Tuyết
+  { chaser: 0x52f0a8, mini: 0xb8ff7a, shooter: 0xffd65a, splitter: 0x38d996, tank: 0x2e8a5c, lancer: 0x3de89c, sniper: 0xffe485, bomber: 0xffa62b, shielder: 0x35c985, healer: 0x68ffb8 }, // 3: Rừng Trúc
+  { chaser: 0xd946ef, mini: 0xff6bd6, shooter: 0x9a7bff, splitter: 0xff4fa4, tank: 0x6b2fd9, lancer: 0xf43fff, sniper: 0x6ce8ff, bomber: 0xff5c9a, shielder: 0x7d6bff, healer: 0x52ffa8 }  // 4: Kết Giới
 ];
 
 function getBiomeMobColor(type) {
@@ -955,6 +981,350 @@ function buildBiomeMob(type, styleIdx, add, mats, P, inner) {
     return mainMat;
   }
 
+  /* ---------- 5 QUÁI THƯỜNG MỚI — ĐIÊU KHẮC HỮU CƠ & VẼ TAY THEO TỪNG ĐỊA HÌNH (25 MẪU) ---------- */
+  if (type === 'lancer') {
+    // KỴ SĨ XUNG KÍCH: Sinh vật có cánh/lông + mũi thương điêu khắc hướng +Z + vòng tụ lực
+    const tipM = basicGlow(lighten(col, 0.48), 1.0);
+    mats.push(tipM);
+    if (styleIdx === 0) {
+      // Hakurei: Tengu Thương Thủ — giáp đỏ vàng + cánh lông vũ vẽ tay + giáo bạc dài
+      const robeM = paintedMat(TX ? TX.goldFiligree : null, 0xd82844, { emissive: 0x6b0c1e, emissiveIntensity: 0.32, roughness: 0.4 });
+      const wM = wingMat(TX ? TX.featherWingTex : null, 0xffe8ec, { emissive: 0x5c1222, emissiveIntensity: 0.28 });
+      const spearM = paintedMat(TX ? TX.hullMetal : null, 0xfff0d8, { emissive: 0xffaa44, emissiveIntensity: 0.4, metalness: 0.85, roughness: 0.18 });
+      mats.push(robeM, wM, spearM);
+      add(G ? G.organicBody : EG.beeBody, robeM).scale.set(0.92, 0.82, 1.32);
+      add(G ? G.pauldron : EG.armorPlate, spearM, 0, 0.24, 0.12).scale.set(0.7, 0.55, 0.82);
+      const lance = add(G ? G.silverKnife : EG.shipNose, spearM, 0, 0, 1.15);
+      lance.rotation.x = Math.PI / 2; lance.scale.set(1.25, 1.65, 1.25);
+      P.wings = [];
+      for (const sx of [-1, 1]) {
+        const w = add(G ? (sx > 0 ? G.wingCardR : G.wingCardL) : EG.wingMain, wM, sx * 0.22, 0.1, -0.08);
+        w.scale.set(1.12, 0.92, 1); w.rotation.x = -0.32; P.wings.push(w);
+      }
+    } else if (styleIdx === 1) {
+      // Scarlet: Huyết Kỵ Sĩ Lưỡi Hái — áo choàng Gothic + cánh dơi vẽ tay + thương huyết ngọc
+      const cloakM = paintedMat(TX ? TX.ghostCloth : null, 0x3b0818, { emissive: 0x700c24, emissiveIntensity: 0.35, roughness: 0.55 });
+      const wM = wingMat(TX ? TX.batWingTex : null, 0xffcad8, { emissive: 0x780c22, emissiveIntensity: 0.34 });
+      const bladeM = paintedMat(TX ? TX.hullMetal : null, 0xff3b5c, { emissive: 0xb81030, emissiveIntensity: 0.55, metalness: 0.82, roughness: 0.16 });
+      mats.push(cloakM, wM, bladeM);
+      const cl = add(G ? G.wraithCloak : EG.beeBody, cloakM, 0, -0.08, -0.15); cl.rotation.x = Math.PI / 2.2; cl.scale.set(0.55, 0.72, 0.55);
+      const lance = add(G ? G.silverKnife : EG.shipNose, bladeM, 0, 0, 1.2);
+      lance.rotation.x = Math.PI / 2; lance.scale.set(1.3, 1.75, 1.3);
+      P.wings = [];
+      for (const sx of [-1, 1]) {
+        const w = add(G ? (sx > 0 ? G.wingCardR : G.wingCardL) : EG.wingMain, wM, sx * 0.24, 0.08, -0.1);
+        w.scale.set(1.18, 0.95, 1); w.rotation.x = -0.24; P.wings.push(w);
+      }
+    } else if (styleIdx === 2) {
+      // Hồ Sương Tuyết: Kỵ Sĩ Băng Tiễn — thân pha lê thuôn + 2 sừng băng + mũi băng tiễn + cánh băng
+      const iceM = paintedMat(TX ? TX.iceWingTex : null, 0x72e2ff, { emissive: 0x1668a8, emissiveIntensity: 0.42, roughness: 0.2, metalness: 0.25 });
+      const wM = wingMat(TX ? TX.iceWingTex : null, 0xdcf8ff, { transparent: true, opacity: 0.88, emissive: 0x32a8e8, emissiveIntensity: 0.44 });
+      mats.push(iceM, wM);
+      add(G ? G.sleekHull : EG.beeBody, iceM).scale.set(0.48, 0.42, 0.72);
+      const lance = add(G ? G.silverKnife : EG.shipNose, tipM, 0, 0, 1.22);
+      lance.rotation.x = Math.PI / 2; lance.scale.set(1.15, 1.65, 1.15);
+      P.wings = [];
+      for (const sx of [-1, 1]) {
+        const w = add(G ? (sx > 0 ? G.wingCardR : G.wingCardL) : EG.wingP, wM, sx * 0.2, 0.14, -0.15);
+        w.scale.set(1.08, 0.9, 1); w.rotation.x = -0.22; P.wings.push(w);
+      }
+    } else if (styleIdx === 3) {
+      // Rừng Trúc: Thỏ Kiếm Sĩ Nguyệt Trúc — lông trắng mượt + tai thỏ cụp lao gió + thương ngọc bích
+      const furM = paintedMat(TX ? TX.furSoftTex : null, 0xf2fff8, { emissive: 0x185c3e, emissiveIntensity: 0.24, roughness: 0.7 });
+      const jadeM = paintedMat(TX ? TX.goldFiligree : null, 0x35e096, { emissive: 0x127848, emissiveIntensity: 0.42, roughness: 0.28, metalness: 0.45 });
+      mats.push(furM, jadeM);
+      add(G ? G.organicBody : EG.beeBody, furM).scale.set(0.95, 0.85, 1.3);
+      add(G ? G.pauldron : EG.armorPlate, jadeM, 0, 0.16, 0.18).scale.set(0.7, 0.52, 0.72);
+      const lance = add(G ? G.silverKnife : EG.shipNose, jadeM, 0, 0, 1.18);
+      lance.rotation.x = Math.PI / 2; lance.scale.set(1.2, 1.7, 1.2);
+      P.wings = [];
+      for (const sx of [-1, 1]) {
+        const ear = add(G ? G.rabbitEar : EG.spike, furM, sx * 0.2, 0.22, 0.1);
+        ear.scale.set(1.05, 1.1, 0.9); ear.rotation.x = -0.68; ear.rotation.z = sx * -0.25; P.wings.push(ear);
+      }
+    } else {
+      // Kết Giới: Thương Thủ Ma Nhãn — thân vảy rồng tím + con mắt hư không + 2 sừng cong + thương năng lượng
+      const scaleM = paintedMat(TX ? TX.dragonScales : null, 0x7a2cd6, { bumpMap: TX ? TX.scaleBump : null, bumpScale: 0.06, emissive: 0x521296, emissiveIntensity: 0.36, roughness: 0.3 });
+      const eyeM = paintedMat(TX ? TX.voidEyeTex : null, 0xffffff, { emissive: 0x8a2be2, emissiveIntensity: 0.35, roughness: 0.2 });
+      mats.push(scaleM, eyeM);
+      add(G ? G.dragonHead : EG.beeBody, scaleM).scale.set(0.58, 0.52, 0.75);
+      add(EG.coreLarge, eyeM, 0, 0.22, 0.18).scale.setScalar(0.38);
+      const lance = add(G ? G.silverKnife : EG.shipNose, tipM, 0, 0, 1.22);
+      lance.rotation.x = Math.PI / 2; lance.scale.set(1.25, 1.65, 1.25);
+      for (const sx of [-1, 1]) {
+        const hn = add(G ? G.curvedHorn : EG.spike, scaleM, sx * 0.28, 0.1, -0.15);
+        hn.scale.set(0.62, 0.62, 0.62); hn.rotation.y = sx < 0 ? Math.PI : 0;
+      }
+    }
+    P.chargeRing = add(EG.ring, tipM, 0, 0, 0.92); P.chargeRing.scale.setScalar(0.58);
+    inner.add(glow(col, 2.2, 0.48));
+    return mainMat;
+  }
+
+  if (type === 'sniper') {
+    // XẠ THỦ QUANG TUYẾN: Pháp sư / sinh vật tầm xa kèm vòng ngắm quang học vẽ tay phía trước (+Z)
+    const lensM = basicGlow(lighten(col, 0.48), 1.0);
+    mats.push(lensM);
+    if (styleIdx === 0) {
+      // Hakurei: Pháp Sư Cung Bùa — áo choàng đỏ trắng + 2 cánh cung uốn cong + ngọc Âm Dương xoay ngắm
+      const robeM = paintedMat(TX ? TX.goldFiligree : null, 0xe0324c, { emissive: 0x6b1020, emissiveIntensity: 0.3, roughness: 0.45 });
+      const yyM = paintedMat(TX ? TX.yinyangTex : null, 0xffffff, { emissive: 0xffaa40, emissiveIntensity: 0.35, roughness: 0.25 });
+      mats.push(robeM, yyM);
+      add(G ? G.wraithCloak : EG.crystal, robeM, 0, -0.1, -0.15).scale.set(0.55, 0.65, 0.55);
+      for (const sx of [-1, 1]) {
+        const bow = add(G ? G.curvedHorn : EG.spike, robeM, sx * 0.25, 0.05, 0.35);
+        bow.scale.set(0.75, 0.8, 0.75); bow.rotation.z = sx * -1.25; bow.rotation.x = 0.35;
+      }
+      P.sp = add(EG.coreLarge, yyM, 0, 0.1, 0.85); P.sp.scale.setScalar(0.36);
+    } else if (styleIdx === 1) {
+      // Scarlet: Ma Đạo Sư Đồng Hồ — áo choàng Gothic + bánh răng đồng hồ răng cưa xoay làm kính ngắm + 2 phi đao kẹp tia
+      const cloakM = paintedMat(TX ? TX.ghostCloth : null, 0x2c0a18, { emissive: 0x5c0c20, emissiveIntensity: 0.3, roughness: 0.55 });
+      const gearM = paintedMat(TX ? TX.clockworkDial : null, 0xffd270, { emissive: 0x8f5a10, emissiveIntensity: 0.35, metalness: 0.82, roughness: 0.24 });
+      const knM = paintedMat(TX ? TX.hullMetal : null, 0xeef6ff, { emissive: 0x70b0ff, emissiveIntensity: 0.35, metalness: 0.9, roughness: 0.15 });
+      mats.push(cloakM, gearM, knM);
+      add(G ? G.wraithCloak : EG.crystal, cloakM, 0, -0.08, -0.12).scale.set(0.55, 0.68, 0.55);
+      P.sp = add(G ? G.clockGear : EG.disc, gearM, 0, 0.05, 0.78);
+      P.sp.rotation.x = Math.PI / 2; P.sp.scale.setScalar(0.58);
+      for (const sx of [-0.24, 0.24]) {
+        const kn = add(G ? G.silverKnife : EG.shipNose, knM, sx, 0, 0.98);
+        kn.rotation.x = Math.PI / 2; kn.scale.setScalar(0.85);
+      }
+    } else if (styleIdx === 2) {
+      // Hồ Sương Tuyết: Tinh Linh Lăng Kính Băng — thân váy pha lê + cánh băng + lăng kính dài hội tụ tia
+      const iceM = paintedMat(TX ? TX.iceWingTex : null, 0x78e6ff, { emissive: 0x1e7ab8, emissiveIntensity: 0.44, roughness: 0.18, metalness: 0.25 });
+      const wM = wingMat(TX ? TX.iceWingTex : null, 0xe2faff, { transparent: true, opacity: 0.88, emissive: 0x38b2f0, emissiveIntensity: 0.46 });
+      mats.push(iceM, wM);
+      add(G ? G.sculptedTorso : EG.crystal, iceM).scale.set(0.46, 0.62, 0.46);
+      const prism = add(G ? G.lotusPetal : EG.crystal, lensM, 0, 0.05, 0.95);
+      prism.rotation.x = Math.PI / 2; prism.scale.set(0.75, 1.1, 0.75);
+      P.wings = [];
+      for (const sx of [-1, 1]) {
+        const w = add(G ? (sx > 0 ? G.wingCardR : G.wingCardL) : EG.wingP, wM, sx * 0.18, 0.18, -0.1);
+        w.scale.set(1.02, 0.9, 1); w.rotation.x = -0.22; P.wings.push(w);
+      }
+    } else if (styleIdx === 3) {
+      // Rừng Trúc: Hồ Ly Nguyệt Xạ — thân lông bạc-ngọc + 3 đuôi hồ ly uốn lượn + vành trăng ngắm bắn
+      const furM = paintedMat(TX ? TX.furSoftTex : null, 0xfff5d6, { emissive: 0x8f6e18, emissiveIntensity: 0.32, roughness: 0.62 });
+      const goldM = paintedMat(TX ? TX.goldFiligree : null, 0xffe070, { emissive: 0x996b14, emissiveIntensity: 0.42, metalness: 0.65, roughness: 0.28 });
+      mats.push(furM, goldM);
+      add(G ? G.organicBody : EG.core, furM).scale.set(0.82, 0.78, 1.05);
+      P.sp = new THREE.Group(); inner.add(P.sp);
+      for (let k = -1; k <= 1; k++) {
+        const tail = add(G ? G.foxTail : EG.flame, furM, k * 0.32, 0.12, -0.58, P.sp);
+        tail.rotation.y = k * 0.38; tail.scale.setScalar(0.88);
+      }
+      add(EG.ring, goldM, 0, 0.05, 0.88).scale.setScalar(0.52);
+    } else {
+      // Kết Giới: Con Mắt Thiên Văn Xạ Kích — nhãn cầu Hư Không + 2 vòng đồng chiêm tinh + lăng kính ngắm
+      const eyeM = paintedMat(TX ? TX.voidEyeTex : null, 0xffffff, { emissive: 0x6b28c8, emissiveIntensity: 0.38, roughness: 0.22 });
+      const brassM = paintedMat(TX ? TX.goldFiligree : null, 0xffd278, { emissive: 0x704210, emissiveIntensity: 0.32, metalness: 0.85, roughness: 0.22 });
+      mats.push(eyeM, brassM);
+      const eb = add(EG.coreLarge, eyeM); eb.scale.setScalar(0.68); eb.rotation.y = -Math.PI / 2;
+      P.sp = add(EG.ring, brassM, 0, 0, 0.65); P.sp.scale.setScalar(0.76);
+      const lens = add(G ? G.silverKnife : EG.shipNose, lensM, 0, 0, 1.08);
+      lens.rotation.x = Math.PI / 2; lens.scale.set(0.7, 1.15, 0.7);
+    }
+    P.ring = add(EG.ring, lensM, 0, 0.04, 0.78); P.ring.scale.setScalar(0.68);
+    inner.add(glow(col, 2.3, 0.48));
+    return mainMat;
+  }
+
+  if (type === 'bomber') {
+    // CẢM TỬ HƯ KHÔNG: Quả cầu/đèn lồng/tinh thể rực cháy phập phồng theo nhịp tim — sẵn sàng nổ tung!
+    const warnM = basicGlow(0xffe066, 0.98);
+    mats.push(warnM);
+    if (styleIdx === 0) {
+      // Hakurei: Hỏa Đèn Chochin Cảm Tử — đèn lồng yêu quái rực lửa + 4 lá bùa cháy quay quanh
+      const lanM = paintedMat(TX ? TX.demonLanternTex : null, 0xffc880, { emissive: 0xe64514, emissiveIntensity: 0.62, roughness: 0.48 });
+      const petM = paintedMat(TX ? TX.goldFiligree : null, 0xff5a2b, { emissive: 0xb82010, emissiveIntensity: 0.5, roughness: 0.35 });
+      mats.push(lanM, petM);
+      P.bombCore = add(G ? G.lanternBody : EG.coreLarge, lanM); P.bombCore.scale.setScalar(0.95); P.bombCore.rotation.y = -Math.PI / 2; P.bombCore.userData = { baseS: 0.95 };
+      P.sp = new THREE.Group(); inner.add(P.sp);
+      for (let k = 0; k < 4; k++) {
+        const a = (k / 4) * TAU;
+        const p = add(G ? G.lotusPetal : EG.spike, petM, Math.cos(a) * 0.72, 0, Math.sin(a) * 0.72, P.sp);
+        p.rotation.y = -a; p.scale.setScalar(0.55);
+      }
+    } else if (styleIdx === 1) {
+      // Scarlet: Huyết Bộc Dơi Điên — lõi nham thạch huyết quang + đôi cánh dơi vỗ cuồng loạn
+      const magM = paintedMat(TX ? TX.moltenMagma : null, 0xff3b52, { bumpMap: TX ? TX.moltenBump : null, bumpScale: 0.08, emissive: 0xcc1430, emissiveIntensity: 0.72, roughness: 0.35 });
+      const wM = wingMat(TX ? TX.batWingTex : null, 0xffb8c8, { emissive: 0x8f0c24, emissiveIntensity: 0.42 });
+      mats.push(magM, wM);
+      P.bombCore = add(G ? G.moltenRock : EG.coreLarge, magM); P.bombCore.scale.setScalar(0.52);
+      P.wings = [];
+      for (const sx of [-1, 1]) {
+        const w = add(G ? (sx > 0 ? G.wingCardR : G.wingCardL) : EG.wingMain, wM, sx * 0.25, 0.06, 0);
+        w.scale.set(0.92, 0.8, 1); P.wings.push(w);
+      }
+    } else if (styleIdx === 2) {
+      // Hồ Sương Tuyết: Tinh Cầu Băng Bạo Liệt — lõi băng nứt sáng rực + 6 cánh băng nhọn xoay tít
+      const coreM = paintedMat(TX ? TX.iceWingTex : null, 0xa8f4ff, { emissive: 0x38b8ff, emissiveIntensity: 0.7, roughness: 0.16 });
+      const petM = wingMat(TX ? TX.iceWingTex : null, 0xdcfaff, { transparent: true, opacity: 0.88, emissive: 0x2890e0, emissiveIntensity: 0.5 });
+      mats.push(coreM, petM);
+      P.bombCore = add(G ? G.moltenRock : EG.coreLarge, coreM); P.bombCore.scale.setScalar(0.48);
+      P.sp = new THREE.Group(); inner.add(P.sp);
+      for (let k = 0; k < 6; k++) {
+        const a = (k / 6) * TAU;
+        const p = add(G ? G.lotusPetal : EG.spike, petM, Math.cos(a) * 0.48, 0, Math.sin(a) * 0.48, P.sp);
+        p.rotation.z = -Math.PI / 2; p.rotation.y = -a; p.scale.setScalar(0.58);
+      }
+    } else if (styleIdx === 3) {
+      // Rừng Trúc: Cầu Lửa Ma Trơi (Kitsunebi Bomb) — khối lửa vàng cam + 4 đuôi lửa quấn quanh
+      const fireM = paintedMat(TX ? TX.moltenMagma : null, 0xffae2b, { emissive: 0xe66510, emissiveIntensity: 0.72, roughness: 0.35 });
+      const tailM = paintedMat(TX ? TX.furSoftTex : null, 0xffe480, { emissive: 0xd97a12, emissiveIntensity: 0.55, roughness: 0.45 });
+      mats.push(fireM, tailM);
+      P.bombCore = add(G ? G.moltenRock : EG.coreLarge, fireM); P.bombCore.scale.setScalar(0.5);
+      P.sp = new THREE.Group(); inner.add(P.sp);
+      for (let k = 0; k < 4; k++) {
+        const a = (k / 4) * TAU;
+        const t = add(G ? G.foxTail : EG.flame, tailM, Math.cos(a) * 0.38, 0.05, Math.sin(a) * 0.38, P.sp);
+        t.rotation.y = -a + Math.PI / 2; t.scale.setScalar(0.75);
+      }
+    } else {
+      // Kết Giới: Hạt Nhân Hư Không Bất Ổn — đá vũ trụ rạn nứt sáng + bánh răng hư không xoay ngược
+      const coreM = paintedMat(TX ? TX.voidEyeTex : null, 0xff80c8, { emissive: 0xb820a8, emissiveIntensity: 0.65, roughness: 0.25 });
+      const gearM = paintedMat(TX ? TX.goldFiligree : null, 0xff62b8, { emissive: 0x991878, emissiveIntensity: 0.45, metalness: 0.75, roughness: 0.25 });
+      mats.push(coreM, gearM);
+      P.bombCore = add(G ? G.moltenRock : EG.coreLarge, coreM); P.bombCore.scale.setScalar(0.52);
+      P.sp = add(G ? G.clockGear : EG.ring, gearM); P.sp.scale.setScalar(0.88);
+    }
+    P.ring = add(EG.ring, warnM, 0, -0.1, 0); P.ring.rotation.x = Math.PI / 2; P.ring.scale.setScalar(0.92);
+    inner.add(glow(col, 2.5, 0.58));
+    return mainMat;
+  }
+
+  if (type === 'shielder') {
+    // VỆ BINH KHIÊN NĂNG LƯỢNG: Thân vệ thần điêu khắc + Vòm Khiên Cong vẽ tay ấn bùa/kết giới che phía trước (+Z)!
+    const stoneCol = styleIdx === 0 ? 0xa83848 : styleIdx === 1 ? 0x4a1628 : styleIdx === 2 ? 0x4ea8e0 : styleIdx === 3 ? 0x2e855c : 0x4e2d8a;
+    const bodyTex = styleIdx === 1 ? (TX && TX.hullMetal) : styleIdx === 2 ? (TX && TX.iceWingTex) : styleIdx === 4 ? (TX && TX.dragonScales) : (TX && TX.golemStone);
+    const bodyM = paintedMat(bodyTex || null, stoneCol, { bumpMap: TX ? TX.hullBump : null, bumpScale: 0.06, emissive: col, emissiveIntensity: 0.2, roughness: 0.52, metalness: styleIdx === 1 ? 0.72 : 0.35 });
+    const trimM = paintedMat(TX ? TX.goldFiligree : null, lighten(col, 0.2), { emissive: col, emissiveIntensity: 0.34, roughness: 0.3, metalness: 0.68 });
+    const shieldTex = styleIdx === 1 ? (TX && TX.goldFiligree) : styleIdx === 2 ? (TX && TX.iceWingTex) : styleIdx === 4 ? (TX && TX.voidEyeTex) : (TX && TX.ofudaShieldTex);
+    const shieldM = new THREE.MeshStandardMaterial({
+      map: shieldTex || null, color: lighten(col, 0.35), emissive: col, emissiveIntensity: 0.75,
+      transparent: true, opacity: 0.74, side: THREE.DoubleSide, roughness: 0.16, metalness: 0.25
+    });
+    mats.push(bodyM, trimM, shieldM);
+
+    const body = add(G ? (styleIdx === 2 ? G.moltenRock : G.sculptedTorso) : EG.tankBody, bodyM);
+    body.scale.set(0.72, 0.82, 0.72);
+    for (const sx of [-1, 1]) {
+      const sh = add(G ? G.pauldron : EG.armorPlate, trimM, sx * 0.62, 0.28, -0.05);
+      sh.scale.set(0.75, 0.68, 0.75); sh.rotation.z = sx * -0.4;
+    }
+    if (styleIdx === 1) {
+      const wM = wingMat(TX ? TX.batWingTex : null, 0xffc0d0, { emissive: 0x6b081e, emissiveIntensity: 0.3 });
+      mats.push(wM); P.wings = [];
+      for (const sx of [-1, 1]) {
+        const w = add(G ? (sx > 0 ? G.wingCardR : G.wingCardL) : EG.wingMain, wM, sx * 0.32, 0.25, -0.28);
+        w.scale.set(0.95, 0.85, 1); P.wings.push(w);
+      }
+    } else if (styleIdx === 2) {
+      for (const sx of [-1, 1]) {
+        const hn = add(G ? G.curvedHorn : EG.crystal, trimM, sx * 0.42, 0.52, -0.1);
+        hn.scale.set(0.68, 0.68, 0.68); hn.rotation.y = sx < 0 ? Math.PI : 0;
+      }
+    } else if (styleIdx === 3) {
+      for (const sx of [-0.72, 0.72]) {
+        add(G ? G.lanternBody : EG.core, trimM, sx, 0.48, 0).scale.setScalar(0.36);
+      }
+    }
+    // Vòm Khiên Cong hữu cơ bọc kín hướng +Z (KHÔNG phải khối hộp!)
+    P.frontShield = add(G ? G.curvedShield : EG.armorPlate, shieldM, 0, 0.05, 0.12);
+    P.frontShield.rotation.y = Math.PI / 2;
+    P.frontShield.scale.set(1.05, 1.02, 1.08);
+    inner.add(glow(col, 2.6, 0.48));
+    return mainMat;
+  }
+
+  if (type === 'healer') {
+    // TU SĨ HỒI PHỤC: Hình hài Tinh Linh Vu Nữ / Dược Sư hữu cơ có đầu phát sáng, vai áo choàng,
+    // chữ thập hồi máu trước ngực, vòng hào quang đứng sau lưng & đóa hoa sen nở rộ theo từng địa hình!
+    const cloakCol = styleIdx === 0 ? 0xfff0f4 : styleIdx === 1 ? 0x6b1436 : styleIdx === 2 ? 0x9cf0ff : styleIdx === 3 ? 0xe8fff5 : 0x562ca8;
+    const mantleCol = styleIdx === 0 ? 0xe02848 : styleIdx === 1 ? 0xc92248 : styleIdx === 2 ? 0x45c8ff : styleIdx === 3 ? 0x26b87a : 0x9a5cff;
+    const cloakTex = styleIdx === 1 || styleIdx === 4 ? (TX && TX.ghostCloth) : (TX && TX.furSoftTex);
+    const cloakM = paintedMat(cloakTex || null, cloakCol, { emissive: mantleCol, emissiveIntensity: 0.24, roughness: 0.48 });
+    const mantleM = paintedMat(TX ? TX.goldFiligree : null, mantleCol, { emissive: mantleCol, emissiveIntensity: 0.34, roughness: 0.35, metalness: 0.35 });
+    const headM = new THREE.MeshStandardMaterial({ color: 0xf4fff9, emissive: 0x72ffd0, emissiveIntensity: 0.62, roughness: 0.18, metalness: 0.1 });
+    const lotusM = paintedMat(TX ? TX.medicLotusTex : null, 0x9effcf, { emissive: 0x20d678, emissiveIntensity: 0.68, roughness: 0.2, side: THREE.DoubleSide });
+    const haloM = basicGlow(0x7affbe, 0.98);
+    const crossM = basicGlow(0xffffff, 1.0);
+    mats.push(cloakM, mantleM, headM, lotusM, haloM, crossM);
+
+    // 1. Thân áo choàng thuôn mềm + áo khoác vai (Mantle)
+    const cloak = add(G ? G.wraithCloak : EG.crystal, cloakM, 0, -0.14, 0);
+    cloak.scale.set(0.56, 0.66, 0.56);
+    const mantle = add(G ? G.pauldron : EG.armorPlate, mantleM, 0, 0.24, 0);
+    mantle.scale.set(0.76, 0.52, 0.72);
+
+    // 2. Đầu tinh linh phát sáng thanh thoát + vương miện lá sen
+    const head = add(EG.coreLarge, headM, 0, 0.62, 0.04);
+    head.scale.setScalar(0.36);
+
+    // 3. Biểu tượng chữ thập Hồi Máu (+) phát sáng nổi bật trước ngực để nhận diện ngay trong trận!
+    const crossG = new THREE.Group(); crossG.position.set(0, 0.16, 0.52); inner.add(crossG);
+    const cH = add(EG.armorPlate, haloM, 0, 0, 0, crossG); cH.scale.set(0.56, 0.16, 0.14);
+    const cV = add(EG.armorPlate, haloM, 0, 0, 0, crossG); cV.scale.set(0.16, 0.56, 0.14);
+    const cC = add(EG.core, crossM, 0, 0, 0.06, crossG); cC.scale.setScalar(0.24);
+
+    // 4. Đóa Hoa Sen 6 cánh nở hướng lên ôm quanh chân áo + Vòng Hào Quang xoay
+    P.sp = new THREE.Group(); P.sp.position.y = -0.34; inner.add(P.sp);
+    for (let k = 0; k < 6; k++) {
+      const a = (k / 6) * TAU;
+      const piv = new THREE.Group(); piv.rotation.y = a; P.sp.add(piv);
+      const pet = add(G ? G.lotusPetal : EG.spike, lotusM, 0, 0, 0.42, piv);
+      pet.rotation.x = 0.68; pet.scale.set(0.68, 0.65, 0.68);
+    }
+
+    // 5. Phụ kiện đặc trưng riêng của từng địa hình
+    if (styleIdx === 0) {
+      // Hakurei: Quả cầu Âm Dương + vầng hào quang bùa đỏ-vàng sau lưng
+      const yyM = paintedMat(TX ? TX.yinyangTex : null, 0xffffff, { emissive: 0xff94b2, emissiveIntensity: 0.35, roughness: 0.22 });
+      mats.push(yyM);
+      add(EG.coreLarge, yyM, 0, 1.08, 0).scale.setScalar(0.28);
+      const backH = add(EG.ring, mantleM, 0, 0.58, -0.32); backH.scale.setScalar(0.76);
+    } else if (styleIdx === 1) {
+      // Hồng Ma Quán: Bánh răng đồng hồ vàng-ngọc dựng đứng sau lưng + đôi cánh dơi nhỏ
+      const gearM = paintedMat(TX ? TX.clockworkDial : null, 0xa8ffd6, { emissive: 0x22b870, emissiveIntensity: 0.45, metalness: 0.78, roughness: 0.22 });
+      const wM = wingMat(TX ? TX.batWingTex : null, 0xffc8dc, { emissive: 0x700c28, emissiveIntensity: 0.34 });
+      mats.push(gearM, wM);
+      const gear = add(G ? G.clockGear : EG.ring, gearM, 0, 0.56, -0.36);
+      gear.rotation.x = Math.PI / 2; gear.scale.setScalar(0.74);
+      P.wings = [];
+      for (const sx of [-1, 1]) {
+        const w = add(G ? (sx > 0 ? G.wingCardR : G.wingCardL) : EG.wingMain, wM, sx * 0.24, 0.34, -0.22);
+        w.scale.set(0.82, 0.72, 1); P.wings.push(w);
+      }
+    } else if (styleIdx === 2) {
+      // Hồ Sương Tuyết: Đôi cánh tiên pha lê trong suốt + vương miện băng
+      const wM = wingMat(TX ? TX.iceWingTex : null, 0xd8fff6, { transparent: true, opacity: 0.9, emissive: 0x35d6c8, emissiveIntensity: 0.48 });
+      mats.push(wM); P.wings = [];
+      for (const sx of [-1, 1]) {
+        const w = add(G ? (sx > 0 ? G.wingCardR : G.wingCardL) : EG.wingP, wM, sx * 0.22, 0.42, -0.18);
+        w.scale.set(1.08, 0.95, 1); P.wings.push(w);
+      }
+      add(EG.ring, haloM, 0, 0.98, 0).rotation.x = Math.PI / 2;
+    } else if (styleIdx === 3) {
+      // Rừng Trúc: Đôi tai thỏ ngọc vươn từ đầu + 2 đèn lồng dược liệu vàng bay hai bên
+      const lanM = paintedMat(TX ? TX.goldFiligree : null, 0xffe488, { emissive: 0xd99218, emissiveIntensity: 0.55, roughness: 0.3 });
+      mats.push(lanM);
+      for (const sx of [-1, 1]) {
+        const ear = add(G ? G.rabbitEar : EG.spike, cloakM, sx * 0.14, 0.78, 0.02);
+        ear.scale.set(0.82, 0.85, 0.82); ear.rotation.z = sx * -0.2;
+        add(G ? G.lanternBody : EG.core, lanM, sx * 0.72, 0.36, 0.08).scale.setScalar(0.32);
+      }
+    } else {
+      // Kết Giới: Vòng hào quang chiêm tinh dựng đứng sau lưng + viên mắt hư không xanh ngọc
+      const eyeM = paintedMat(TX ? TX.voidEyeTex : null, 0xb8ffe2, { emissive: 0x45d6a8, emissiveIntensity: 0.45, roughness: 0.2 });
+      mats.push(eyeM);
+      add(EG.ring, mantleM, 0, 0.58, -0.34).scale.setScalar(0.84);
+      add(EG.coreLarge, eyeM, 0, 1.06, 0).scale.setScalar(0.26);
+    }
+    P.ring = add(EG.ring, haloM, 0, -0.36, 0); P.ring.rotation.x = Math.PI / 2; P.ring.scale.setScalar(0.95);
+    inner.add(glow(col, 2.5, 0.48));
+    return mainMat;
+  }
+
   return mainMat;
 }
 
@@ -970,7 +1340,10 @@ function buildEnemy(type) {
     return o;
   };
 
-  if (type === 'chaser' || type === 'mini' || type === 'shooter' || type === 'splitter' || type === 'tank') {
+  if (
+    type === 'chaser' || type === 'mini' || type === 'shooter' || type === 'splitter' || type === 'tank' ||
+    type === 'lancer' || type === 'sniper' || type === 'bomber' || type === 'shielder' || type === 'healer'
+  ) {
     const stIdx = typeof currentThemeIdx !== 'undefined' ? currentThemeIdx : 4;
     mat = buildBiomeMob(type, stIdx, add, mats, P, inner);
     m.scale.setScalar(0.01);
@@ -1984,6 +2357,30 @@ function animEnemy(e, dt) {
       break;
     case 'tank':
       if (P.ring) P.ring.rotation.z += dt * 1.8;
+      break;
+    case 'lancer':
+      if (P.chargeRing) {
+        P.chargeRing.rotation.z += dt * (e.st === 1 ? 14 : 3.5);
+        P.chargeRing.scale.setScalar(e.st === 1 ? (0.78 + 0.22 * Math.sin(t * 28)) : 0.55);
+      }
+      break;
+    case 'sniper':
+      if (P.ring) P.ring.rotation.z += dt * (e.st === 1 ? 10 : 2.5);
+      if (P.sp) P.sp.rotation.z -= dt * (e.st === 1 ? 7 : 2.2);
+      break;
+    case 'bomber':
+      if (P.bombCore) P.bombCore.scale.setScalar((P.bombCore.userData && P.bombCore.userData.baseS ? P.bombCore.userData.baseS : 0.58) * (1 + 0.16 * Math.sin(t * 14)));
+      if (P.sp) P.sp.rotation.y += dt * 4.2;
+      if (P.ring) P.ring.scale.setScalar(0.88 + 0.22 * Math.sin(t * 12));
+      break;
+    case 'shielder':
+      if (P.frontShield && P.frontShield.material) {
+        P.frontShield.material.opacity = 0.54 + 0.14 * Math.sin(t * 6);
+      }
+      break;
+    case 'healer':
+      if (P.sp) P.sp.rotation.y += dt * 2.8;
+      if (P.ring) { P.ring.rotation.z -= dt * 2.2; P.ring.scale.setScalar(1.0 + 0.12 * Math.sin(t * 5)); }
       break;
     case 'boss': case 'ultimate': {
       const st = (P.ultForm && P.ultForm.style !== undefined) ? P.ultForm.style : 4;

@@ -85,7 +85,7 @@ const SHIP_CLASSES = {
     desc: 'Tốc độ lướt cực nhanh (0.9s hồi). 25% tỉ lệ bạo kích gây x2.5 sát thương.',
     ultName: 'BĂNG PHONG TUYỆT KỸ',
     ultBadge: 'Glacial Mirage Storm',
-    ultDesc: 'Bung cánh pha lê Băng Phong. Khai hỏa 2 cột Hàn Băng Laser cực đại cùng bão lông vũ pha lê uốn lượn, đóng băng 80% thời gian sàn đấu.',
+    ultDesc: 'Bung cánh pha lê Băng Phong. Khai hỏa 2 cột Hàn Băng Laser cực đại cùng bão lông vũ pha lê uốn lượn, làm chậm kẻ địch và 100% chí mạng trong 6s.',
     stats: { hp: 75, maxHp: 75, speed: 11.5, dmg: 9, rate: 5.5, multi: 1, pierce: 0, dashCd: 0.9, crit: 0.25, boom: 0, bsize: 0.95, drones: 0 }
   },
   dronemaster: {
@@ -120,10 +120,10 @@ const DIFFICULTIES = {
     fireRateMul: 0.85,
     scoreMul: 0.80,
     bossCore: true,
-    normalDropRate: 0.08,
-    tankDropRate: 0.50,
-    bossDropRate: 1.0,
-    bossHealRate: 0.80,
+    normalDropRate: 0.045,
+    tankDropRate: 0.30,
+    bossDropRate: 0.80,
+    bossHealRate: 0.55,
     waveHeal: 15,
     bossClearHeal: 50,
     color: '#2fe0d0'
@@ -140,10 +140,10 @@ const DIFFICULTIES = {
     fireRateMul: 1.0,
     scoreMul: 1.0,
     bossCore: true,
-    normalDropRate: 0.018,
-    tankDropRate: 0.18,
-    bossDropRate: 1.0,
-    bossHealRate: 0.35,
+    normalDropRate: 0.010,
+    tankDropRate: 0.10,
+    bossDropRate: 0.65,
+    bossHealRate: 0.25,
     waveHeal: 10,
     bossClearHeal: 35,
     color: '#ffb547'
@@ -160,10 +160,10 @@ const DIFFICULTIES = {
     fireRateMul: 1.25,
     scoreMul: 1.60,
     bossCore: false,
-    normalDropRate: 0.007,
-    tankDropRate: 0.08,
-    bossDropRate: 0.50,
-    bossHealRate: 0.15,
+    normalDropRate: 0.0045,
+    tankDropRate: 0.05,
+    bossDropRate: 0.35,
+    bossHealRate: 0.10,
     waveHeal: 5,
     bossClearHeal: 15,
     color: '#ff7a1f'
@@ -180,9 +180,9 @@ const DIFFICULTIES = {
     fireRateMul: 1.50,
     scoreMul: 2.50,
     bossCore: false,
-    normalDropRate: 0.002,
-    tankDropRate: 0.03,
-    bossDropRate: 0.25,
+    normalDropRate: 0.0015,
+    tankDropRate: 0.02,
+    bossDropRate: 0.20,
     bossHealRate: 0.0,
     waveHeal: 2,
     bossClearHeal: 5,
@@ -190,17 +190,122 @@ const DIFFICULTIES = {
   }
 };
 
+// Cấu hình độ khó cố định riêng cho Chế Độ Vô Tận (Endless): đúng trung điểm giữa VỪA và KHÓ
+const ENDLESS_DIFF = {
+  id: 'endless',
+  name: 'VÔ TẬN',
+  badge: '♾️ VÔ TẬN (VỪA–KHÓ)',
+  desc: 'Độ khó chuẩn Vô Tận (nằm giữa Vừa và Khó): Máu +32%, Dame +28%, tốc độ & mật độ tăng nhẹ, diệt Boss nhận Lõi',
+  hpMul: 1.32,
+  dmgMul: 1.28,
+  spdMul: 1.10,
+  spawnMul: 1.18,
+  fireRateMul: 1.12,
+  scoreMul: 1.30,
+  bossCore: true,
+  normalDropRate: 0.0075,
+  tankDropRate: 0.08,
+  bossDropRate: 0.50,
+  bossHealRate: 0.18,
+  waveHeal: 8,
+  bossClearHeal: 25,
+  color: '#ff9a3d'
+};
+
 let currentDifficulty = 'normal';
 try {
   const sd = localStorage.getItem('rechoice-difficulty');
   if (sd && DIFFICULTIES[sd]) currentDifficulty = sd;
 } catch (e) {}
-const diffCfg = () => DIFFICULTIES[currentDifficulty] || DIFFICULTIES.normal;
+
+// Tách biệt hoàn toàn độ khó khỏi Vô Tận (Endless): chỉ Chế độ Chiến Dịch 100 màn mới dùng độ khó người chơi chọn;
+// Endless luôn chạy theo mức cân bằng cố định giữa Vừa và Khó (ENDLESS_DIFF), vẫn áp dụng cơ chế tăng máu hậu Đợt 10.
+const diffCfg = () => {
+  const activeMode = (typeof G !== 'undefined' && G && G.mode)
+    ? G.mode
+    : (typeof selectedGameMode !== 'undefined' ? selectedGameMode : 'campaign');
+  if (activeMode !== 'campaign') return ENDLESS_DIFF;
+  return DIFFICULTIES[currentDifficulty] || DIFFICULTIES.normal;
+};
 
 // Trạng thái vòng đời game
-const STATES = ['menu', 'lobby', 'play', 'levelup', 'dying', 'over', 'pause'];
+const STATES = ['menu', 'lobby', 'play', 'levelup', 'shop', 'victory', 'dying', 'over', 'pause'];
 let state = 'menu';
 let ovl = false;            // Overlay menu khi đang chơi online
+
+/* ---------- Chế Độ Chơi (Chiến Dịch 100 Màn vs Vô Tận Endless) & Mở Khóa Độ Khó ---------- */
+const CAMPAIGN_MAX_WAVE = 100;
+let selectedGameMode = 'campaign'; // 'campaign' (100 màn + tiền/shop/gacha) | 'endless' (lối chơi XP vô tận cũ)
+try {
+  const sm = localStorage.getItem('rechoice-game-mode');
+  if (sm === 'campaign' || sm === 'endless') selectedGameMode = sm;
+} catch (e) {}
+
+const DIFF_ORDER = ['easy', 'normal', 'hard', 'nightmare'];
+let unlockedCampaignDiffs = ['easy', 'normal'];
+try {
+  const rawU = localStorage.getItem('rechoice-unlocked-diffs');
+  if (rawU) {
+    const arr = JSON.parse(rawU);
+    if (Array.isArray(arr)) {
+      unlockedCampaignDiffs = Array.from(new Set(['easy', 'normal', ...arr.filter(d => DIFFICULTIES[d])]));
+    }
+  }
+} catch (e) {}
+
+function isDifficultyUnlocked(diffId, mode = selectedGameMode) {
+  if (mode !== 'campaign') return false; // Chỉ Chiến Dịch 100 màn mới chọn độ khó
+  return unlockedCampaignDiffs.includes(diffId);
+}
+
+function unlockNextCampaignDifficulty(clearedDiffId) {
+  let unlockedNew = null;
+  if ((clearedDiffId === 'easy' || clearedDiffId === 'normal') && !unlockedCampaignDiffs.includes('hard')) {
+    unlockedCampaignDiffs.push('hard');
+    unlockedNew = 'hard';
+  } else if (clearedDiffId === 'hard' && !unlockedCampaignDiffs.includes('nightmare')) {
+    unlockedCampaignDiffs.push('nightmare');
+    unlockedNew = 'nightmare';
+  }
+  if (unlockedNew) {
+    try { localStorage.setItem('rechoice-unlocked-diffs', JSON.stringify(unlockedCampaignDiffs)); } catch (e) {}
+  }
+  return unlockedNew;
+}
+
+function getDiffUnlockHint(diffId) {
+  if (diffId === 'hard') return '🔒 Vượt Màn 100 ở DỄ hoặc VỪA trong Chiến Dịch để mở khóa KHÓ';
+  if (diffId === 'nightmare') return '🔒 Vượt Màn 100 ở độ khó KHÓ trong Chiến Dịch để mở khóa SIÊU KHÓ';
+  return '';
+}
+
+function createDefaultMods() {
+  return {
+    dmgMul: 1,
+    spdMul: 1,
+    rateMul: 1,
+    critAdd: 0,
+    maxHpAdd: 0,
+    regenAdd: 0,
+    dashCdMul: 1,
+    goldMul: 1,
+    itemDropMul: 1,
+    rerollDisc: 0,
+    enemyCountMul: 1,
+    enemyDmgMul: 1,
+    enemySpdMul: 1,
+    enemyHpMul: 1,
+    enemyFireMul: 1,
+    gachaStreakKind: null,
+    gachaStreak: 0,
+    buffs: [],
+    debuffs: []
+  };
+}
+
+function isCampaignRun() {
+  return !!(typeof G !== 'undefined' && G && G.mode === 'campaign');
+}
 
 // Thông tin phòng chơi & mạng
 const NET = {
@@ -364,13 +469,16 @@ const QUAL = {
 };
 let Q = QUAL[SET.quality] || QUAL.low;
 
-// Tỉ lệ điểm ảnh mục tiêu: giữ nguyên 100% cho PC; tối ưu độ nét Retina/AMOLED riêng cho Mobile (màn CSS nhỏ nhưng DPR 2x-3x)
+// Tỉ lệ điểm ảnh mục tiêu: giữ nguyên 100% cho PC; tối ưu cân bằng độ nét Retina & 60 FPS ổn định riêng cho Mobile
+function isMobilePerf() {
+  return (typeof isMobileUA !== 'undefined' && isMobileUA) || (typeof isTouch !== 'undefined' && isTouch);
+}
+
 function getTargetPixelRatio(qObj) {
   const dpr = typeof devicePixelRatio !== 'undefined' ? devicePixelRatio : 1;
   const q = qObj || Q || QUAL.low;
-  const isMob = (typeof isMobileUA !== 'undefined' && isMobileUA) || (typeof isTouch !== 'undefined' && isTouch);
-  if (isMob) {
-    const mobCap = q === QUAL.high ? 2.75 : (q === QUAL.mid ? 2.15 : (q === QUAL.low ? 1.65 : 1.15));
+  if (isMobilePerf()) {
+    const mobCap = q === QUAL.high ? 2.0 : (q === QUAL.mid ? 1.75 : (q === QUAL.low ? 1.45 : 1.1));
     return Math.min(dpr, mobCap);
   }
   return Math.min(dpr, q.pr);
