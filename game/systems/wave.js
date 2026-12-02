@@ -14,7 +14,14 @@ function lateWaveHpMul(isBoss = false) {
   const step = isBoss ? 1.015 : 1.03; // Quái thường +3%/màn (lũy tiến), Boss +1.5%/màn để giữ độ công bằng ở chế độ Khó/Siêu Khó
   return Math.pow(step, Math.min(extra, 90)) * (extra > 90 ? 1 + (extra - 90) * (isBoss ? 0.02 : 0.04) : 1);
 }
-const bossScale = () => (1 + 0.16 * ((G ? G.wave : 1) - 1)) * lateWaveHpMul(true) * (1 + 0.45 * (crew() - 1)) * loopMul() * (typeof diffCfg === 'function' ? diffCfg().hpMul : 1);
+const bossScale = () => {
+  const w = G ? G.wave : 1;
+  // Trong Chiến Dịch sau Màn 20, người chơi có thêm Lõi Độc Quyền Cửa Hàng + Buff Gacha nên tăng nhẹ độ trâu Boss để giữ kịch tính (không ảnh hưởng Endless!)
+  const campLateBoss = (typeof isCampaignRun === 'function' && isCampaignRun() && w > 20)
+    ? (1 + (w - 20) * 0.045)
+    : 1;
+  return (1 + 0.16 * (w - 1)) * lateWaveHpMul(true) * campLateBoss * (1 + 0.45 * (crew() - 1)) * loopMul() * (typeof diffCfg === 'function' ? diffCfg().hpMul : 1);
+};
 
 function spawnPoint(slot, n) {
   if (n <= 1) return [0, 0];
@@ -36,27 +43,59 @@ function edgePos() {
 
 function pickType() {
   const n = G.wave, w = [['chaser', 10]];
-  if (n >= 2) w.push(['shooter', 3 + n * 0.4]);
-  if (n >= 3) w.push(['splitter', 2 + n * 0.3]);
-  if (n >= 4) w.push(['tank', 1 + n * 0.25]);
+  if (n >= 2) {
+    w.push(['shooter', 3.2 + n * 0.35]);
+    w.push(['lancer', 2.8 + n * 0.28]);    // Màn 2+: Kỵ Sĩ Xung Kích (tụ lực & lao siêu tốc)
+  }
+  if (n >= 3) {
+    w.push(['splitter', 2.2 + n * 0.25]);
+    w.push(['sniper', 2.4 + n * 0.24]);    // Màn 3+: Xạ Thủ Quang Tuyến (tia laser cảnh báo & bắn tỉa)
+  }
+  if (n >= 4) {
+    w.push(['tank', 1.2 + n * 0.22]);
+    w.push(['bomber', 2.6 + n * 0.24]);    // Màn 4+: Cảm Tử Hư Không (áp sát tự hủy nổ đạn 360°)
+  }
+  if (n >= 6) {
+    w.push(['shielder', 2.2 + n * 0.20]);  // Màn 6+: Vệ Binh Khiên (giảm 75% sát thương phía trước)
+  }
+  if (n >= 7) {
+    w.push(['healer', 1.8 + n * 0.16]);    // Màn 7+: Tu Sĩ Hồi Phục (phát sóng hồi máu đồng minh)
+  }
   let s = w.reduce((a, b) => a + b[1], 0) * Math.random();
   for (const [k, v] of w) { if ((s -= v) <= 0) return k; }
   return 'chaser';
 }
 
 function startWave(n) {
-  G.wave = n; G.vacuum = false;
+  G.wave = n; G.vacuum = false; G.waveHadBoss = false; G.wavePickups = 0;
   const special = n % 10 === 0, classic = !special && n % 5 === 0;
   const c = crew();
   const df = typeof diffCfg === 'function' ? diffCfg() : { spawnMul: 1 };
-  G.toSpawn = Math.round((special ? 3 + n / 5 : classic ? 4 + n : 6 + Math.floor(n * 4.5)) * (1 + 0.5 * (c - 1)) * (df.spawnMul || 1));
-  if (special) G.toSpawn = Math.min(G.toSpawn, Math.round(24 * (df.spawnMul || 1)));
-  G.spawnEvery = Math.max(0.18, (1.1 - n * 0.06) / (df.spawnMul || 1)) / (1 + 0.25 * (c - 1)) * (special ? 2.2 : 1);
+  const mods = (G && G.mods) ? G.mods : null;
+  const countMul = mods ? (mods.enemyCountMul || 1) : 1;
+  const rawSpawn = Math.round((special ? 3 + n / 5 : classic ? 4 + n : 6 + Math.floor(n * 4.5)) * (1 + 0.5 * (c - 1)) * (df.spawnMul || 1) * countMul);
+  G.toSpawn = special ? Math.min(rawSpawn, Math.round(24 * (df.spawnMul || 1) * countMul)) : Math.min(rawSpawn, 180);
+  G.spawnEvery = Math.max(0.14, (1.1 - n * 0.06) / ((df.spawnMul || 1) * countMul)) / (1 + 0.25 * (c - 1)) * (special ? 2.2 : 1);
   G.spawnT = special ? 6 : 1;
 
-  // Hồi sinh đồng đội đã chết hoặc gục khi sang đợt mới
+  // Đồng bộ màu Tinh thể XP (Xanh ngọc ở Vô Tận) vs Đồng tiền Vàng (Vàng kim rực rỡ ở Chiến Dịch)
+  if (typeof gemMat !== 'undefined' && gemMat && gemMat.color) {
+    const isCamp = typeof isCampaignRun === 'function' && isCampaignRun();
+    gemMat.color.setHex(isCamp ? 0xffd24a : 0x3ec4a4);
+    if (gemMat.emissive) gemMat.emissive.setHex(isCamp ? 0xa86c00 : 0x145e4c);
+    if (typeof gemGlowMat !== 'undefined' && gemGlowMat && gemGlowMat.color) {
+      gemGlowMat.color.setHex(isCamp ? 0xffcf40 : 0x3ad6b4);
+    }
+  }
+
+  // Hồi sinh đồng đội đã chết hoặc gục khi sang đợt mới + hồi giáp từ Lõi SHD/WHL + nạp lại Đạn Blank (GNJ)
   for (const s of ships.values()) {
-    if (!s.dead && !s.downed) continue;
+    if (s.S && s.S.blankLv > 0) s.blanks = 1 + s.S.blankLv;
+    if (!s.dead && !s.downed) {
+      const bonusStart = ((s.S && s.S.startHeal) ? s.S.startHeal : 0) + ((s.S && s.S.waveHealAdd) ? s.S.waveHealAdd : 0);
+      if (bonusStart > 0 && n > 1) s.S.hp = Math.min(s.S.maxHp, s.S.hp + bonusStart);
+      continue;
+    }
     s.dead = false; s.downed = false; s.g.visible = true; s.S.hp = Math.round(s.S.maxHp * 0.5); s.inv = 2.5;
     if (s.revRing) s.revRing.visible = false;
     const [x, z] = spawnPoint(s.slot, ships.size);

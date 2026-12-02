@@ -25,7 +25,12 @@ if (typeof THREE.ACESFilmicToneMapping !== 'undefined') {
 }
 if (renderer.shadowMap) {
   renderer.shadowMap.enabled = !!(Q && Q.shadows);
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  // Trên Mobile: dùng PCFShadowMap (1-tap nhanh gấp đôi PCFSoftShadowMap 9-tap) & cập nhật 30Hz trong GameEngine
+  renderer.shadowMap.type = isMobileRenderer ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+  if (isMobileRenderer) {
+    renderer.shadowMap.autoUpdate = false;
+    renderer.shadowMap.needsUpdate = true;
+  }
 }
 
 const scene = new THREE.Scene();
@@ -41,7 +46,8 @@ const sun = new THREE.DirectionalLight(0xffe2c8, 0.78);
 sun.position.set(16, 28, 14);
 sun.castShadow = !!(Q && Q.shadows);
 if (sun.shadow) {
-  sun.shadow.mapSize.set(1024, 1024);
+  const smSize = isMobileRenderer ? 512 : 1024;
+  sun.shadow.mapSize.set(smSize, smSize);
   sun.shadow.camera.left = -44;
   sun.shadow.camera.right = 44;
   sun.shadow.camera.top = 44;
@@ -228,7 +234,9 @@ function resize() {
     if (typeof composer.setPixelRatio === 'function') composer.setPixelRatio(pr);
     composer.setSize(w, h);
     if (bloomPass && typeof bloomPass.setSize === 'function') {
-      bloomPass.setSize(Math.max(1, Math.round(w * pr)), Math.max(1, Math.round(h * pr)));
+      // Trên Mobile: chạy Bloom ở 0.45x giảm ~80% tải băng thông GPU mà quầng sáng mềm nhìn gần như y hệt!
+      const bScale = isMob ? 0.45 : 1.0;
+      bloomPass.setSize(Math.max(1, Math.round(w * pr * bScale)), Math.max(1, Math.round(h * pr * bScale)));
     }
   }
   cam.aspect = w / h;

@@ -45,7 +45,10 @@ function markShip(s, dur) { rawMark(s.id, dur); if (typeof q === 'function') q([
 function toast(s, txt) { if (s.local) rawToast(txt); else if (typeof q === 'function') q(['to', s.id, txt]); }
 function segDist(px, pz, x1, z1, x2, z2) { const dx = x2 - x1, dz = z2 - z1, l2 = dx * dx + dz * dz || 1; let t = ((px - x1) * dx + (pz - z1) * dz) / l2; t = clamp(t, 0, 1); const ex = x1 + dx * t - px, ez = z1 + dz * t - pz; return Math.sqrt(ex * ex + ez * ez); }
 function moveTo(e, x, z, k) { e.m.position.x += (x - e.m.position.x) * k; e.m.position.z += (z - e.m.position.z) * k; }
-function enemyDmg(base) { return base * (1 + 0.04 * (G ? G.wave : 1)) * (typeof diffCfg === 'function' ? diffCfg().dmgMul : 1); }
+function enemyDmg(base) {
+  const gDmgMul = (typeof G !== 'undefined' && G && G.mods && G.mods.enemyDmgMul) ? G.mods.enemyDmgMul : 1;
+  return base * (1 + 0.04 * (G ? G.wave : 1)) * (typeof diffCfg === 'function' ? diffCfg().dmgMul : 1) * gDmgMul;
+}
 function silentKill(e, fx = true) { if (e.dead) return; e.dead = true; e.silent = true; if (fx) deathFx(e.m.position.x, e.m.position.y, e.m.position.z, e.t.col, 0.8); }
 
 function spawnBee(q, slot) {
@@ -85,6 +88,7 @@ function getTwinReviveTime() {
   const id = typeof diffCfg === 'function' ? diffCfg().id : 'normal';
   if (id === 'nightmare') return 7;
   if (id === 'hard') return 5;
+  if (id === 'endless') return 4;
   return 3;
 }
 
@@ -107,7 +111,8 @@ function thiefRestore(e) {
     s.upg[id] = (s.upg[id] || 0) + 1;
     recalcStats(s); syncStats(s);
   }
-  if (e.stolen.length) banner('LẤY LẠI NÂNG CẤP', '+' + e.stolen.length + ' nâng cấp và toàn bộ kinh nghiệm bị cướp');
+  const isCamp = typeof isCampaignRun === 'function' && isCampaignRun();
+  if (e.stolen.length) banner('LẤY LẠI NÂNG CẤP', '+' + e.stolen.length + (isCamp ? ' nâng cấp và toàn bộ vàng bị cướp' : ' nâng cấp và toàn bộ kinh nghiệm bị cướp'));
   if (e.xpStore > 0) gainXp(e.xpStore);
   e.stolen = [];
 }
@@ -968,9 +973,11 @@ function endFight() {
   const healAmt = df.bossClearHeal !== undefined ? df.bossClearHeal : 35;
   for (const s of ships.values()) if (!s.dead) s.S.hp = Math.min(s.S.maxHp, s.S.hp + healAmt);
   G.bossKind = -1; G.boss = null; G.shrink = false;
+  G.waveHadBoss = true;
+  const isCamp = typeof isCampaignRun === 'function' && isCampaignRun();
 
-  // Cơ chế Thưởng Lõi Boss: Chỉ nhận khi độ khó cho phép (Easy & Normal)
-  if (df.bossCore) {
+  // Cơ chế Thưởng Lõi Boss: Ở Vô Tận nhận ngay nếu độ khó cho phép; ở Chiến Dịch sẽ nhận tại Trạm Nghỉ Hậu Boss!
+  if (!isCamp && df.bossCore) {
     G.pendingLv++;
     setTimeout(() => {
       if (state === 'play' && typeof openLevel === 'function') openLevel();
@@ -984,11 +991,15 @@ function endFight() {
     if (typeof q === 'function') q(['V']);
     victoryFx();
   } else if (f && f.kind >= 0) {
-    const sub = df.bossCore ? 'Chiến lợi phẩm: Chọn 1 Lõi Nâng Cấp!' : `Chế độ ${df.name}: Hạ Trùm Khủng · Không cấp Lõi!`;
+    const sub = isCamp
+      ? 'Dọn nốt quái để vào Trạm Nghỉ Hậu Boss & Rút Gacha!'
+      : (df.bossCore ? 'Chiến lợi phẩm: Chọn 1 Lõi Nâng Cấp!' : `Chế độ ${df.name}: Hạ Trùm Khủng · Không cấp Lõi!`);
     banner(BOSSES[f.kind].name.toUpperCase() + ' ĐÃ BỊ HẠ!', sub);
     snd('lvl');
   } else {
-    const sub = df.bossCore ? 'Chiến lợi phẩm: Chọn 1 Lõi Nâng Cấp!' : `Chế độ ${df.name}: Hạ Trùm Thành Công · Không cấp Lõi!`;
+    const sub = isCamp
+      ? 'Dọn nốt quái để vào Trạm Nghỉ Hậu Boss & Rút Gacha!'
+      : (df.bossCore ? 'Chiến lợi phẩm: Chọn 1 Lõi Nâng Cấp!' : `Chế độ ${df.name}: Hạ Trùm Thành Công · Không cấp Lõi!`);
     banner('TRÙM ĐÃ BỊ TIÊU DIỆT!', sub);
     snd('lvl');
   }

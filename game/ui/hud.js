@@ -11,8 +11,25 @@ function hud() {
   if (!me || !G) return;
   const sc = Math.floor(G.score).toLocaleString('vi-VN');
   if ($('score').textContent !== sc) $('score').textContent = sc;
-  $('wave').textContent = G.wave;
-  $('lv').textContent = G.level;
+  const isCamp = typeof isCampaignRun === 'function' && isCampaignRun();
+  $('wave').textContent = isCamp ? (G.campaignEndless ? `${G.wave}∞` : `${G.wave}/${CAMPAIGN_MAX_WAVE}`) : G.wave;
+  const lvLab = $('lvLab');
+  if (lvLab) lvLab.textContent = isCamp ? '💰' : 'Cấp';
+  $('lv').textContent = isCamp ? Math.floor(G.gold || 0).toLocaleString('vi-VN') : G.level;
+  $('lv').classList.toggle('gold-val', isCamp);
+  const gHud = $('gachaHud');
+  if (gHud) {
+    if (isCamp && G.mods && (G.mods.buffs.length || G.mods.debuffs.length)) {
+      gHud.hidden = false;
+      const bN = G.mods.buffs.length, dN = G.mods.debuffs.length;
+      const parts = [];
+      if (bN) parts.push(`✨${bN}`);
+      if (dN) parts.push(`☠️${dN} (+${dN * 35}%💰)`);
+      gHud.textContent = parts.join(' · ');
+    } else {
+      gHud.hidden = true;
+    }
+  }
   const stBadge = $('stageBadge');
   if (stBadge && typeof getCurrentTheme === 'function') {
     const bTxt = getCurrentTheme().badge;
@@ -20,7 +37,9 @@ function hud() {
   }
   $('hpFill').style.width = Math.max(0, me.S.hp / me.S.maxHp * 100) + '%';
   $('hpTxt').textContent = Math.max(0, Math.ceil(me.S.hp)) + ' / ' + me.S.maxHp;
-  $('xpFill').style.width = Math.min(100, G.xp / G.xpNext * 100) + '%';
+  const xpPct = isCamp ? Math.min(100, (G.wave / CAMPAIGN_MAX_WAVE) * 100) : Math.min(100, G.xp / G.xpNext * 100);
+  $('xpFill').style.width = xpPct + '%';
+  $('xpFill').classList.toggle('camp-bar', isCamp);
   const dashPct = Math.max(0, Math.min(100, (1 - Math.max(0, me.dashCool) / me.S.dashCd) * 100));
   $('dashFill').style.width = dashPct + '%';
   const dashBtn = $('dashBtn');
@@ -30,6 +49,7 @@ function hud() {
   }
   if (typeof syncAutoBtnUI === 'function') syncAutoBtnUI();
   if (typeof syncMuteBtnUI === 'function') syncMuteBtnUI();
+  if (typeof syncUpgradeHint === 'function') syncUpgradeHint();
 
   /* Thanh Năng lượng Chiêu cuối (Ultimate Bar) */
   const ultBar = $('ultFill');

@@ -44,6 +44,7 @@ class PickupItem extends Entity {
     this.meshes.magnet.visible = (type === 'magnet');
     this.meshes.nuke.visible = (type === 'nuke');
     this.meshes.boost.visible = (type === 'boost');
+    if (this.meshes.ticket) this.meshes.ticket.visible = (type === 'ticket');
 
     spawnFx(x, z, def.col, false);
   }
@@ -118,7 +119,7 @@ class PickupItem extends Entity {
           G.vacuum = true;
           setTimeout(() => { if (G) G.vacuum = false; }, 3500);
         }
-        rawBanner(def.label, def.msg);
+        rawBanner(def.label, (typeof isCampaignRun === 'function' && isCampaignRun()) ? 'HÚT SẠCH TIỀN VÀNG' : def.msg);
         break;
 
       case 'nuke':
@@ -128,15 +129,23 @@ class PickupItem extends Entity {
         for (const b of EB.items) if (b.on) EB.free(b);
         for (const e of enemies) {
           if (!e.dead && e.spawn <= 0) {
-            damage(e, e.t && e.t.boss ? 180 : 350, true);
+            e.killedByShip = false;
+            e.lastBoom = 0;
+            damage(e, e.t && e.t.boss ? 180 : 350, true, true);
           }
         }
         break;
 
       case 'boost':
-        ship.boostT = 10;
+        ship.boostT = Math.max(ship.boostT, 10 + ((ship.S && ship.S.boostDurAdd) ? ship.S.boostDurAdd : 0));
         sfx.pickupBuff();
         rawBanner(def.label, def.msg);
+        break;
+
+      case 'ticket':
+        if (G) G.gachaTickets = (G.gachaTickets || 0) + 1;
+        if (sfx.ultReady) sfx.ultReady(); else if (sfx.pickupBuff) sfx.pickupBuff();
+        rawBanner(def.label, `+1 Vé Gacha Định Mệnh (Hiện có: ${G ? G.gachaTickets : 1} vé)`);
         break;
     }
 

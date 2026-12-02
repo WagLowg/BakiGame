@@ -414,6 +414,63 @@ const ENTITY_ART = (() => {
     }
   }, 1, 1);
 
+  // 1p. Kết giới Bùa Chú / Khiên Thần Lực vẽ tay cho Vệ Binh Khiên (Shielder)
+  const ofudaShieldTex = makeTex(256, 256, (g, s) => {
+    const cx = s / 2, cy = s / 2;
+    const rg = g.createRadialGradient(cx, cy, 12, cx, cy, s * 0.5);
+    rg.addColorStop(0, 'rgba(255,250,230,0.95)');
+    rg.addColorStop(0.55, 'rgba(140,210,255,0.78)');
+    rg.addColorStop(1, 'rgba(40,95,210,0.42)');
+    g.fillStyle = rg; g.fillRect(0, 0, s, s);
+    // Vòng kết giới bát giác + hoa văn bùa cổ vẽ tay
+    g.strokeStyle = 'rgba(255,245,190,0.95)';
+    g.lineWidth = 5;
+    g.beginPath(); g.arc(cx, cy, s * 0.43, 0, TAU); g.stroke();
+    g.lineWidth = 2.5;
+    g.beginPath(); g.arc(cx, cy, s * 0.34, 0, TAU); g.stroke();
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * TAU;
+      g.beginPath();
+      g.moveTo(cx + Math.cos(a) * s * 0.22, cy + Math.sin(a) * s * 0.22);
+      g.lineTo(cx + Math.cos(a) * s * 0.43, cy + Math.sin(a) * s * 0.43);
+      g.stroke();
+    }
+    // Ấn ký trung tâm
+    g.fillStyle = 'rgba(255,255,255,0.9)';
+    g.beginPath();
+    g.moveTo(cx, cy - 34); g.quadraticCurveTo(cx + 28, cy, cx, cy + 34);
+    g.quadraticCurveTo(cx - 28, cy, cx, cy - 34); g.fill();
+    g.strokeStyle = 'rgba(255,220,120,0.9)'; g.lineWidth = 3; g.stroke();
+  }, 1, 1);
+
+  // 1q. Cánh Sen Hồi Sinh vẽ tay cho Tu Sĩ Hồi Phục (Healer)
+  const medicLotusTex = makeTex(256, 256, (g, s) => {
+    const cx = s / 2, cy = s / 2;
+    const rg = g.createRadialGradient(cx, cy, 8, cx, cy, s * 0.48);
+    rg.addColorStop(0, '#f2fff8');
+    rg.addColorStop(0.45, '#68ffb0');
+    rg.addColorStop(1, '#128552');
+    g.fillStyle = rg; g.fillRect(0, 0, s, s);
+    // 8 cánh sen phát sáng dịu
+    for (let i = 0; i < 8; i++) {
+      g.save();
+      g.translate(cx, cy);
+      g.rotate((i / 8) * TAU);
+      g.fillStyle = i % 2 === 0 ? 'rgba(240,255,248,0.82)' : 'rgba(130,255,195,0.68)';
+      g.beginPath();
+      g.moveTo(0, -14);
+      g.quadraticCurveTo(22, -58, 0, -104);
+      g.quadraticCurveTo(-22, -58, 0, -14);
+      g.fill();
+      g.strokeStyle = 'rgba(255,245,180,0.85)'; g.lineWidth = 2; g.stroke();
+      g.restore();
+    }
+    // Ấn chữ thập hồi phục mảnh ở tâm
+    g.fillStyle = '#ffffff';
+    g.fillRect(cx - 24, cy - 6, 48, 12);
+    g.fillRect(cx - 6, cy - 24, 12, 48);
+  }, 1, 1);
+
   /* ========================================================================
      2. KHỐI ĐIÊU KHẮC HỮU CƠ 3D MƯỢT MÀ (LATHE / TUBE / EXTRUDE / DISPLACED)
      ======================================================================== */
@@ -589,6 +646,22 @@ const ENTITY_ART = (() => {
   // Giáp vai uốn cong mượt (Shoulder Pauldron)
   geo.pauldron = new THREE.SphereGeometry(0.62, 16, 12, 0, TAU, 0, Math.PI * 0.62);
 
+  // Khiên cong năng lượng hữu cơ cho Vệ Binh Khiên (Shielder — vòm cong ôm phía trước, không phải hộp!)
+  geo.curvedShield = new THREE.SphereGeometry(1.08, 20, 14, -Math.PI * 0.36, Math.PI * 0.72, Math.PI * 0.24, Math.PI * 0.52);
+
+  // Cánh hoa sen / lá bùa điêu khắc uốn cong (Healer / Bomber / Lancer)
+  if (typeof THREE.Shape === 'function' && typeof THREE.ExtrudeGeometry === 'function') {
+    const petShape = new THREE.Shape();
+    petShape.moveTo(0, 0);
+    petShape.quadraticCurveTo(0.32, 0.35, 0.22, 0.85);
+    petShape.quadraticCurveTo(0, 1.15, 0, 1.18);
+    petShape.quadraticCurveTo(0, 1.15, -0.22, 0.85);
+    petShape.quadraticCurveTo(-0.32, 0.35, 0, 0);
+    geo.lotusPetal = new THREE.ExtrudeGeometry(petShape, { depth: 0.04, bevelEnabled: true, bevelThickness: 0.015, bevelSize: 0.015, bevelSegments: 1 });
+  } else {
+    geo.lotusPetal = new THREE.ConeGeometry(0.24, 1.1, 8);
+  }
+
   // Ngón tay thiết giáp thuôn mượt (Thief Gauntlet)
   geo.fingerSeg = makeLathe([
     [0.10, 0], [0.15, 0.12], [0.14, 0.44], [0.10, 0.56]
@@ -614,7 +687,9 @@ const ENTITY_ART = (() => {
       demonLanternTex,
       yinyangTex,
       voidEyeTex,
-      furSoftTex
+      furSoftTex,
+      ofudaShieldTex,
+      medicLotusTex
     },
     geo
   };

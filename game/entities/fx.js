@@ -35,11 +35,18 @@ const pts = new THREE.Points(pGeo, pMat);
 pts.frustumCulled = false;
 scene.add(pts);
 
+function getParticleCap() {
+  const base = (typeof Q !== 'undefined' && Q.pMax) ? Math.min(PMAX, Q.pMax) : PMAX;
+  const isMob = typeof isMobilePerf === 'function' && isMobilePerf();
+  return isMob ? Math.min(base, 1400) : base;
+}
+
 const tc = new THREE.Color();
 function rawEmit(x, y, z, col, n, spd, life = 0.6, up = 0.6, size = 0.38, grav = 9, drag = 0.05) {
-  const mul = (typeof Q !== 'undefined' && Q.pMul !== undefined) ? Q.pMul : 1;
+  const isMob = typeof isMobilePerf === 'function' && isMobilePerf();
+  const mul = ((typeof Q !== 'undefined' && Q.pMul !== undefined) ? Q.pMul : 1) * (isMob ? 0.45 : 1);
   n = Math.max(1, Math.round(n * mul));
-  const poolLimit = (typeof Q !== 'undefined' && Q.pMax) ? Math.min(PMAX, Q.pMax) : PMAX;
+  const poolLimit = getParticleCap();
   tc.set(col);
   for (let i = 0; i < n; i++) {
     const k = pIdx;
@@ -56,7 +63,7 @@ function rawEmit(x, y, z, col, n, spd, life = 0.6, up = 0.6, size = 0.38, grav =
 }
 
 function rawGlow(x, y, z, col, size, life = 0.25) {
-  const poolLimit = (typeof Q !== 'undefined' && Q.pMax) ? Math.min(PMAX, Q.pMax) : PMAX;
+  const poolLimit = getParticleCap();
   const k = pIdx;
   pIdx = (pIdx + 1) % poolLimit;
   tc.set(col);
@@ -70,7 +77,7 @@ function rawGlow(x, y, z, col, size, life = 0.25) {
 }
 
 function updParticles(dt) {
-  const poolLimit = (typeof Q !== 'undefined' && Q.pMax) ? Math.min(PMAX, Q.pMax) : PMAX;
+  const poolLimit = getParticleCap();
   let hasActive = false;
   for (let k = 0; k < poolLimit; k++) {
     if (pLife[k] <= 0) {
@@ -119,6 +126,11 @@ const RG = pool(() => {
   return { m, t: 0, dur: 0.4, size: 3, lin: false };
 });
 function rawRing(x, z, col, size, dur = 0.4, lin = false) {
+  if (typeof isMobilePerf === 'function' && isMobilePerf()) {
+    let activeR = 0;
+    for (let i = 0; i < RG.items.length; i++) if (RG.items[i].on) activeR++;
+    if (activeR >= 18) return;
+  }
   const r = RG.get();
   r.m.position.set(x, 0.12, z);
   r.m.material.color.set(col);
@@ -313,9 +325,17 @@ const dmgPool = [];
 const dmgBox = $('dmg');
 function rawDmg(x, y, z, amount, crit, blocked) {
   if (!SET.nums) return;
-  let d = dmgPool.find(o => !o.on);
+  const isMob = typeof isMobilePerf === 'function' && isMobilePerf();
+  const maxNums = isMob ? 14 : 36;
+  let activeN = 0;
+  let d = null;
+  for (let i = 0; i < dmgPool.length; i++) {
+    if (dmgPool[i].on) activeN++;
+    else if (!d) d = dmgPool[i];
+  }
+  if (activeN >= maxNums && !crit) return;
   if (!d) {
-    if (dmgPool.length >= 36) return;
+    if (dmgPool.length >= maxNums) return;
     const el = document.createElement('span');
     dmgBox.appendChild(el);
     d = { el, on: false, p: new V3(), t: 0 };
@@ -337,7 +357,7 @@ function updDmg(dt) {
     dV.copy(d.p).project(cam);
     const x = (dV.x * 0.5 + 0.5) * innerWidth, y = (-dV.y * 0.5 + 0.5) * innerHeight;
     const s = d.t < 0.12 ? 1 + (0.12 - d.t) * 5 : 1;
-    d.el.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%) scale(${s})`;
+    d.el.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) translate(-50%,-50%) scale(${s.toFixed(2)})`;
     d.el.style.opacity = Math.min(1, (0.8 - d.t) * 4);
   }
 }

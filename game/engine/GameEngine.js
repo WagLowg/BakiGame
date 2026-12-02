@@ -83,7 +83,10 @@ class GameEngine {
       wave: 0, toSpawn: 0, spawnT: 0, spawnEvery: 1, breakT: 0, bossPending: 0, bossQueue: -1,
       score: 0, kills: 0, shake: 0, slow: 0, boss: null, bossR: 0, bossMax: 1, bossKind: -1,
       bossInfo: '', bossInv: 0, fight: null, combo: 0, comboT: 0, vacuum: false, deadT: 0, time: 0,
-      level: 1, xp: 0, xpNext: 8, pendingLv: 0, lvlT: 0, practice: false, wins: 0, twinAng: 0, shrink: false
+      level: 1, xp: 0, xpNext: 8, pendingLv: 0, lvlT: 0, practice: false, wins: 0, twinAng: 0, shrink: false,
+      mode: (typeof selectedGameMode !== 'undefined' && !online()) ? selectedGameMode : 'endless',
+      gold: 0, gachaTickets: 0, campaignEndless: false, shopPending: false, shopIsBoss: false, pendingVictory: false, waveHadBoss: false,
+      mods: typeof createDefaultMods === 'function' ? createDefaultMods() : null
     };
 
     if (isHost()) {
@@ -111,7 +114,7 @@ class GameEngine {
     tAll += rdt;
     if (typeof GamepadCtrl !== 'undefined') GamepadCtrl.update(rdt);
     let dt = 0;
-    const live = ['play', 'levelup', 'dying', 'pause'].includes(state);
+    const live = ['play', 'levelup', 'shop', 'victory', 'dying', 'pause'].includes(state);
 
     if (NET.mode === 'guest') {
       if (live && G) {
@@ -137,7 +140,7 @@ class GameEngine {
       if (NET.sendT <= 0 && NET.running) { NET.sendT = 0.05; snapshot(); }
     }
 
-    const frozen = state === 'pause' || (state === 'levelup' && !online());
+    const frozen = state === 'pause' || state === 'shop' || state === 'victory' || (state === 'levelup' && !online());
     const pdt = frozen ? 0 : (dt || rdt);
 
     updParticles(pdt);
@@ -180,6 +183,7 @@ class GameEngine {
       if (!inPlay) {
         if (typeof clearTouchSticks === 'function') clearTouchSticks();
         if (typeof closeMobUpgPop === 'function') closeMobUpgPop();
+        if (typeof setUpgradeOverlay === 'function') setUpgradeOverlay('all', false);
       }
     }
 
@@ -259,6 +263,11 @@ class GameEngine {
     $('flash').style.opacity = screenFlash * 0.6;
 
     const useComposer = composer && Q && (Q.bloom || Q.post);
+    // Trên Mobile bật High (có bóng đổ): cập nhật shadowMap ở 30Hz (mỗi 2 frame) giảm 50% chi phí Shadow Pass mà vẫn mượt 60 FPS!
+    if (renderer.shadowMap && renderer.shadowMap.enabled && renderer.shadowMap.autoUpdate === false) {
+      this._shadowTick = ((this._shadowTick || 0) + 1) & 1;
+      if (this._shadowTick === 0) renderer.shadowMap.needsUpdate = true;
+    }
     if (useComposer && postPass) {
       const u = postPass.uniforms;
       u.uT.value = tAll % 10;

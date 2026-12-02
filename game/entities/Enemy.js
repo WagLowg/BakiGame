@@ -20,19 +20,23 @@ class Enemy extends Entity {
     const df = typeof diffCfg === 'function' ? diffCfg() : { hpMul: 1, spdMul: 1 };
     const lateMob = typeof lateWaveHpMul === 'function' ? lateWaveHpMul(false) : 1;
     const lateBoss = typeof lateWaveHpMul === 'function' ? lateWaveHpMul(true) : 1;
+    const mods = (typeof G !== 'undefined' && G && G.mods) ? G.mods : null;
+    const gHpMul = mods ? (mods.enemyHpMul || 1) : 1;
+    const gSpdMul = mods ? (mods.enemySpdMul || 1) : 1;
+    const gFireMul = mods ? (mods.enemyFireMul || 1) : 1;
     const sc = (this.t.boss || this.t.part
       ? (type === 'boss' ? (1 + 0.7 * (G.wave / 5 - 1)) * lateBoss * (1 + 0.35 * (c - 1)) : (typeof bossScale === 'function' ? bossScale() : 1))
-      : (1 + 0.14 * (G.wave - 1)) * lateMob * (1 + 0.35 * (c - 1))) * (df.hpMul || 1);
+      : (1 + 0.14 * (G.wave - 1)) * lateMob * (1 + 0.35 * (c - 1))) * (df.hpMul || 1) * gHpMul;
 
     this.hp = options.hp || this.t.hp * sc;
     this.max = options.max || this.hp;
     this.r = this.t.r;
-    this.spd = this.t.spd * (1 + 0.02 * (G ? G.wave : 1)) * (df.spdMul || 1);
+    this.spd = this.t.spd * (1 + 0.02 * (G ? G.wave : 1)) * (df.spdMul || 1) * gSpdMul;
     this.spawn = options.spawnT !== undefined ? options.spawnT : 0.45;
     this.spawn0 = this.spawn;
     this.flash = 0;
     this.flashV = 0;
-    this.cd = rnd(0.5, 1) * (this.t.fire || 1);
+    this.cd = rnd(0.5, 1) * (this.t.fire || 1) / gFireMul;
     this.orbitCd = 0;
     this.dashHit = {};
     this.ph = Math.random() * TAU;

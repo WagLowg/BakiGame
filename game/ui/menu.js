@@ -55,7 +55,7 @@ function resume() {
 $('resumeBtn').addEventListener('click', resume);
 $('quitBtn').addEventListener('click', () => toMenu());
 
-const SCREENS = ['menu', 'online', 'lobby', 'lvl', 'pause', 'over', 'board', 'settings', 'musicScreen'];
+const SCREENS = ['menu', 'online', 'lobby', 'lvl', 'shopScreen', 'victoryScreen', 'pause', 'over', 'board', 'settings', 'musicScreen'];
 function hideScreens() { for (const id of SCREENS) $(id).hidden = true; }
 function setHud(on) {
   for (const id of ['tl', 'bl', 'tr']) $(id).hidden = !on;
@@ -100,7 +100,10 @@ $('overMenuBtn').addEventListener('click', () => toMenu());
 
 let lastRun = null;
 function gameOver() {
-  const d = { score: Math.floor(G.score), wave: G.wave, level: G.level, kills: G.kills, wins: G.wins, practice: G.practice };
+  const d = {
+    score: Math.floor(G.score), wave: G.wave, level: G.level, kills: G.kills, wins: G.wins,
+    practice: G.practice, mode: G.mode || 'endless', gold: Math.floor(G.gold || 0)
+  };
   if (NET.mode === 'host') {
     NET.running = false;
     Net.send({ t: 'over', d });
@@ -116,7 +119,8 @@ function showOver(d) {
   $('overT').textContent = d.wins ? 'CHIẾN THẮNG' : 'TÀU VỠ';
   $('oScore').textContent = d.score.toLocaleString('vi-VN');
   $('oWave').textContent = d.wave;
-  $('oLv').textContent = d.level;
+  if ($('oLvLab')) $('oLvLab').textContent = d.mode === 'campaign' ? 'Vàng' : 'Cấp';
+  $('oLv').textContent = d.mode === 'campaign' ? (d.gold || 0).toLocaleString('vi-VN') : d.level;
   $('oKills').textContent = d.kills;
   $('bestO').innerHTML = d.practice ? 'LUYỆN TẬP · KHÔNG TÍNH ĐIỂM' : d.score > best ? '<b>KỶ LỤC MỚI!</b>' : `KỶ LỤC CỦA BẠN <b>${best.toLocaleString('vi-VN')}</b>`;
   $('againBtn').hidden = !isHost();
@@ -841,9 +845,52 @@ if (musicFileInput) {
   });
 }
 
-/* ---------- Xử lý 4 Cấp Độ Khó (Difficulty Selection Logic) ---------- */
+/* ---------- Bộ Chọn Chế Độ Chơi (Chiến Dịch 100 Màn vs Vô Tận Endless) ---------- */
+function setGameMode(mode) {
+  if (mode !== 'campaign' && mode !== 'endless') return;
+  selectedGameMode = mode;
+  try { localStorage.setItem('rechoice-game-mode', mode); } catch (e) {}
+  // Nếu chuyển sang Chiến Dịch mà độ khó đang chọn chưa mở khóa -> tự lùi về độ khó cao nhất đã mở
+  if (typeof isDifficultyUnlocked === 'function' && !isDifficultyUnlocked(currentDifficulty, mode)) {
+    const unlocked = (typeof unlockedCampaignDiffs !== 'undefined' && unlockedCampaignDiffs.length) ? unlockedCampaignDiffs : ['easy', 'normal'];
+    setDifficulty(unlocked[unlocked.length - 1], false);
+  }
+  updateGameModeUI();
+  updateDifficultyUI();
+}
+
+function updateGameModeUI() {
+  document.querySelectorAll('.mode-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.mode === selectedGameMode);
+  });
+  const isCamp = selectedGameMode === 'campaign';
+  const diffWrap = $('diffPickerWrap');
+  if (diffWrap) diffWrap.hidden = !isCamp;
+
+  const mDesc = $('modeDesc');
+  if (mDesc) {
+    mDesc.textContent = isCamp
+      ? '⚔️ Vượt 100 màn mở khóa độ khó cao hơn · Qua màn nâng cấp bằng tiền · Nghỉ & rút Gacha sau Boss'
+      : '♾️ Chế độ Vô Tận · Độ khó cố định giữa Vừa & Khó (+32% HP, +28% Dame) · Nhặt XP lên cấp · Chiến vô hạn';
+  }
+}
+
+document.querySelectorAll('.mode-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    setGameMode(btn.dataset.mode);
+    snd('click');
+  });
+});
+updateGameModeUI();
+
+/* ---------- Xử lý 4 Cấp Độ Khó (Difficulty Selection Logic & Campaign Unlocks) ---------- */
 function setDifficulty(diffId, broadcast = true) {
   if (typeof DIFFICULTIES === 'undefined' || !DIFFICULTIES[diffId]) return;
+  if (typeof isDifficultyUnlocked === 'function' && !isDifficultyUnlocked(diffId, selectedGameMode)) {
+    const hint = typeof getDiffUnlockHint === 'function' ? getDiffUnlockHint(diffId) : 'Độ khó này đang bị khóa!';
+    if (typeof rawToast === 'function') rawToast(hint);
+    return;
+  }
   currentDifficulty = diffId;
   try { localStorage.setItem('rechoice-difficulty', diffId); } catch (e) {}
   updateDifficultyUI();
@@ -854,13 +901,29 @@ function setDifficulty(diffId, broadcast = true) {
 
 function updateDifficultyUI() {
   if (typeof diffCfg !== 'function') return;
-  const cfg = diffCfg();
+  const isCamp = selectedGameMode === 'campaign';
+  const diffWrap = $('diffPickerWrap');
+  if (diffWrap) diffWrap.hidden = !isCamp;
+
+  if (isCamp && typeof isDifficultyUnlocked === 'function' && !isDifficultyUnlocked(currentDifficulty, 'campaign')) {
+    currentDifficulty = 'normal';
+  }
+  const cfg = isCamp ? (DIFFICULTIES[currentDifficulty] || DIFFICULTIES.normal) : DIFFICULTIES.normal;
   const diffBtns = document.querySelectorAll('.diff-btn');
   diffBtns.forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.diff === currentDifficulty);
+    const did = btn.dataset.diff;
+    const locked = typeof isDifficultyUnlocked === 'function' && !isDifficultyUnlocked(did, 'campaign');
+    btn.classList.toggle('active', did === currentDifficulty);
+    btn.classList.toggle('locked', locked);
+    btn.title = locked && typeof getDiffUnlockHint === 'function' ? getDiffUnlockHint(did) : '';
   });
   const descEl = $('diffDesc');
-  if (descEl) descEl.textContent = `${cfg.badge}: ${cfg.desc}`;
+  if (descEl) {
+    const lockNote = isCamp && typeof unlockedCampaignDiffs !== 'undefined' && unlockedCampaignDiffs.length < 4
+      ? ' · (Phá đảo Màn 100 để mở độ khó kế tiếp)'
+      : '';
+    descEl.textContent = `${cfg.badge}: ${cfg.desc}${lockNote}`;
+  }
 
   const lobBadge = $('lobbyDiffBadge');
   if (lobBadge) {

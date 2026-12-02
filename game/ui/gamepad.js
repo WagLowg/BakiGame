@@ -289,10 +289,10 @@ const GamepadCtrl = {
     if (!this.connected) return { x: 0, z: 0 };
     let x = this.ls.x;
     let z = this.ls.y;
-    // Hỗ trợ D-Pad làm phương án di chuyển dự phòng khi cần trái ở tâm
+    // D-Pad Trái/Phải/Xuống giữ dự phòng khi cần trái ở tâm; D-Pad Lên (↑) dành riêng cho giữ để xem bảng nâng cấp!
     if (x === 0 && z === 0) {
       x = (this.currBtn[XB.RIGHT] ? 1 : 0) - (this.currBtn[XB.LEFT] ? 1 : 0);
-      z = (this.currBtn[XB.DOWN] ? 1 : 0) - (this.currBtn[XB.UP] ? 1 : 0);
+      z = (this.currBtn[XB.DOWN] ? 1 : 0);
       const l = Math.hypot(x, z);
       if (l > 1) { x /= l; z /= l; }
     }
@@ -385,15 +385,18 @@ const GamepadCtrl = {
 
     // Phân luồng: Điều hướng UI hay Chiến đấu
     if (screenId) {
+      if (typeof setUpgradeOverlay === 'function') setUpgradeOverlay('pad', false);
       this._updateUI(rdt, screenId);
     } else if (typeof state !== 'undefined' && state === 'play' && !ovl) {
       this._updateCombat();
+    } else if (typeof setUpgradeOverlay === 'function') {
+      setUpgradeOverlay('pad', false);
     }
   },
 
   _detectActiveScreen() {
     // Thứ tự ưu tiên từ màn hình modal trên cùng xuống dưới
-    const order = ['settings', 'musicScreen', 'board', 'lvl', 'pause', 'over', 'online', 'lobby', 'menu'];
+    const order = ['settings', 'musicScreen', 'board', 'shopScreen', 'victoryScreen', 'lvl', 'pause', 'over', 'online', 'lobby', 'menu'];
     for (const id of order) {
       const el = typeof $ === 'function' ? $(id) : document.getElementById(id);
       if (el && !el.hidden) return id;
@@ -403,6 +406,11 @@ const GamepadCtrl = {
 
   /* ---------- Điều khiển Chiến đấu (Combat Controls) ---------- */
   _updateCombat() {
+    // Giữ D-Pad Lên (↑) để mở nhanh bảng xem Nâng Cấp & Chỉ Số (nhả ra tự tắt)
+    if (typeof setUpgradeOverlay === 'function') {
+      setUpgradeOverlay('pad', this.isPressed(XB.UP));
+    }
+
     // Tạm dừng: Nút Menu (Start)
     if (this.justPressed(XB.MENU)) {
       if (typeof pause === 'function') pause();
