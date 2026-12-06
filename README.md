@@ -1,138 +1,189 @@
-# 🚀 ReChoice: 3D Sci-Fi Space Shooter
+# 🚀 ReChoice: 3D Bullet-Hell Roguelite Shooter
 
 <div align="center">
 
-### Trình Duyệt 3D Roguelite • Co-op Trực Tuyến 2–4 Người • 100 Đợt Sóng • 10 Đại Boss
+### 5 Đấu Trường 3D • Chiến Dịch 100 Màn & Vô Tận • 95 Lõi Nâng Cấp • Co-op 2–4 Người • PC / Xbox / Mobile
 
-Tựa game bắn tàu vũ trụ 3D nhịp độ cao vận hành trực tiếp trên nền tảng Web với đồ họa Three.js Neon Sci-fi, cơ chế chiến đấu Roguelite đa dạng và hệ thống đồng bộ mạng thời gian thực.
+Tựa game bắn tàu không gian 3D Bullet-Hell Roguelite chạy trực tiếp trên trình duyệt với đồ họa **Three.js (WebGL)**, 50 biến thể quái điêu khắc hữu cơ theo địa hình, 10 Đại Boss đa cơ chế, hệ thống **Trạm Nghỉ Hậu Boss & Gacha Định Mệnh** và đồng bộ Co-op WebSocket thời gian thực.
+
+🔗 **Chơi trực tuyến:** https://bakhigame.onrender.com/
 
 ![Three.js](https://img.shields.io/badge/Graphics-Three.js%20(WebGL)-black?logo=three.js)
 ![NodeJS](https://img.shields.io/badge/Backend-Node.js-green?logo=node.js)
 ![WebSocket](https://img.shields.io/badge/Networking-WebSocket%20Relay-blue)
 ![Web Audio](https://img.shields.io/badge/Audio-Web%20Audio%20API-orange)
-![Genre](https://img.shields.io/badge/Genre-3D%20Roguelite%20Shooter-purple)
+![Controls](https://img.shields.io/badge/Input-PC%20%7C%20Xbox%20Gamepad%20%7C%20Mobile%20PWA-purple)
 
 </div>
 
 ---
 
-# 🌌 Tổng Quan Dự Án (Project Overview)
+## 🌌 Tổng Quan Dự Án
 
-**ReChoice** là trò chơi bắn tàu không gian 3D hoạt động hoàn toàn trên trình duyệt, kết hợp giữa thể loại bắn súng sinh tồn (Shoot 'em up / Bullet Hell) và cơ chế nâng cấp ngẫu nhiên Roguelite.
-
-Người chơi có thể tác chiến độc lập hoặc kết nối đội hình 2–4 người qua mạng để cùng vượt qua 100 đợt quái vật biến đổi liên tục, chạm trán 10 trận chiến trùm (Boss) quy mô lớn và cạnh tranh ghi danh trên bảng vinh danh **"Vua Trò Chơi"**.
+**ReChoice** kết hợp nhịp độ bắn súng né đạn (Bullet Hell / Shoot 'em up) với chiều sâu build nhân vật Roguelite. Người chơi có thể chinh phục **Chiến Dịch 100 Màn** với hệ thống tiền vàng, cửa hàng lõi độc quyền và Gacha Định Mệnh, thử sức ở **Chế Độ Vô Tận (Endless)** cổ điển, hoặc lập đội **Co-op 2–4 người** để tranh tài trên bảng vàng **"Vua Trò Chơi"**.
 
 ---
 
-# 💡 Điểm Nhấn Trải Nghiệm (Core Highlights)
+## 💡 Điểm Nhấn Nổi Bật
 
-- **Trải nghiệm ngay trên trình duyệt:** Chạy mượt mà trên các trình duyệt hiện đại (Chrome, Edge, Firefox); tương thích hoàn chỉnh với bàn phím/chuột trên PC và cần ảo cảm ứng trên thiết bị di động.
-- **Phong cách đồ họa Neon Cyberpunk:** Đấu trường tinh vân 3D, hiệu ứng phát sáng hậu kỳ (UnrealBloom Shader), lưới năng lượng lục giác và hệ thống hạt rực rỡ.
-- **Hệ thống nâng cấp Roguelite:** Hơn 14 thẻ bài nâng cấp thuộc tính xuất hiện ngẫu nhiên mỗi khi thăng cấp, mang lại lối xây dựng sức mạnh biến hóa qua từng lượt chơi.
-- **Tối ưu hóa hiệu năng cao:** Tích hợp bộ gom bộ nhớ (Object Pool) cho đạn, hiệu ứng và quái vật, hạn chế tối đa hiện tượng tụt khung hình do thu gom rác (GC lag).
-
----
-
-# 🎮 Chế Độ Chơi (Game Modes)
-
-### 1. Chơi Đơn (Single-player)
-- Trải nghiệm toàn bộ 100 đợt sóng và 10 đại Boss độc hành.
-- Điểm số được ghi nhận vào bảng xếp hạng máy cục bộ sau khi kết thúc lượt đấu.
-
-### 2. Chơi Trực Tuyến Đồng Đội (Co-op 2–4 Người)
-- **Cơ chế phòng:** 1 người chơi khởi tạo phòng, các thành viên khác nhập mã phòng 4 ký tự để tham gia chiến đấu cùng phe.
-- **Chia sẻ tài nguyên:** Toàn đội dùng chung điểm số, đợt sóng và thanh kinh nghiệm (EXP). Khi lên cấp, mỗi thành viên có 25 giây để độc lập chọn thẻ nâng cấp phù hợp với phong cách của mình.
-- **Cân bằng tự động:** Càng đông người chơi, chỉ số máu và mật độ quái vật xuất hiện càng gia tăng.
-- **Hồi sinh qua đợt:** Phi thuyền bị phá hủy hoàn toàn sẽ tự động tái xuất ở đầu đợt sóng tiếp theo với 50% giáp. Toàn đội chỉ thất bại khi tất cả thành viên cùng lúc bị tiêu diệt.
+- **5 Đấu Trường 3D Chế Tác Riêng:** *Đền Hakurei*, *Hồng Ma Quán* (sân đá cẩm thạch & thảm hoàng gia chữ thập), *Hồ Sương Tuyết*, *Rừng Trúc*, và *Kết Giới Hư Không* — tự động chuyển bối cảnh sau mỗi chặng Boss cùng **5 hình thái Thần Chủ Tối Thượng** riêng biệt ở Màn 100.
+- **95 Lõi Nâng Cấp Riêng Biệt:** tách bạch hoàn toàn kho lõi thường qua màn, lõi độc quyền theo từng dòng tàu và 19 lõi xịn độc quyền chỉ bán tại Cửa Hàng Trạm Nghỉ Boss.
+- **50 Biến Thể Quái Thường Điêu Khắc Hữu Cơ (10 Loại × 5 Địa Hình):** mỗi quái đều có ngoại hình 3D vẽ tay phù hợp với từng bản đồ cùng kỹ năng chiến thuật riêng.
+- **Hỗ Trợ Đa Nền Tảng Hoàn Chỉnh:**
+  - **PC:** Phím & Chuột mượt mà, giữ **`Tab`** xem bảng nâng cấp & chỉ số tức thời.
+  - **Tay Cầm Xbox:** ngắm bắn 360°, hỗ trợ rung phản hồi (Rumble), điều hướng toàn bộ Menu/Shop, giữ **`D-Pad ↑`** xem nâng cấp.
+  - **Di Động (Mobile PWA Fullscreen):** giao diện tối ưu riêng cho màn cảm ứng (cần ảo twin-stick mượt không giật layout, nút `AUTO`, `LƯỚT`, `ULTI`, xem nâng cấp gọn góc trái) và tối ưu render giữ **60 FPS** ngay cả ở chất lượng Cao.
+- **Động Cơ Âm Thanh Web Audio + Playlist Jukebox:** tự tổng hợp nhạc nền/SFX khi chơi offline và hỗ trợ quản lý/phát danh sách bài nhạc MP3 tùy chọn.
 
 ---
 
-# 🛸 4 Lớp Phi Thuyền Chiến Thuật (Ship Classes)
+## 🎮 Chế Độ Chơi
 
-Người chơi có thể tùy chọn 1 trong 4 lớp phi thuyền ngay tại màn hình chính trước khi vào trận:
+### 1. ⚔️ Chiến Dịch (100 Màn)
+- **Hệ thống 4 Cấp Độ Khó mở khóa theo tiến trình:**
+  - Ban đầu mở sẵn **`Dễ`** và **`Vừa`**.
+  - Phá đảo Màn 100 mở khóa **`Khó`** → Phá đảo Khó Màn 100 mở khóa **`Siêu Khó`**.
+- **Kinh tế Tiền Vàng (không dùng XP):**
+  - Quái vật rơi **Tiền Vàng** thay vì tinh thể kinh nghiệm; qua mỗi màn sẽ mở **Trạm Nâng Cấp Tàu** cho chọn **1 thẻ miễn phí**.
+  - Hỗ trợ **🎲 Đổi nâng cấp (Reroll)** bằng vàng (Màn 1 bắt đầu `50 → 100 → 150` vàng, tăng dần bước giá theo màn; được giảm giá bởi lõi `DSC` và buff Gacha `Ưu Đãi Thương Nhân`).
+  - Giá mọi dịch vụ & vật phẩm tăng lũy tiến theo màn để giữ cân bằng kinh tế suốt 100 màn.
+- **🛡️ Trạm Nghỉ Hậu Boss (Màn 5, 10, 15…):**
+  - Tự động hồi nhẹ `25%` giáp miễn phí khi hạ Boss.
+  - **💎 Cửa Hàng Lõi Xịn Độc Quyền (3 ô lựa chọn):** chỉ mở bán các Lõi Xịn (`shopOnly`) bằng Vàng, **tách biệt 100% với kho lõi thường**.
+  - **🛠️ Dịch Vụ Trạm Nghỉ:** Hồi đầy giáp + chọn mua tối đa **1 Buff chỉ số vĩnh viễn** (`+12% DMG`, `+8% Tốc`, hoặc `+30 Giáp`) mỗi lần nghỉ.
+  - **🎰 Máy Gacha Định Mệnh:**
+    - Có **1 lượt miễn phí** mỗi Boss, và có thể quay thêm nếu nhặt được **🎟️ Vé Gacha** (rớt cực hiếm: `0.03%` quái thường · `0.18%` tank · `2.5%` Boss).
+    - Quay ra **Phước Lành (Buff — 45%)** hoặc **Lời Nguyền (Debuff — 55%)** và **áp dụng ngay lập tức (không thể từ chối)**, tích hợp bảo hiểm **Pity** (tối đa 2 lần liên tiếp cùng loại).
+    - Dính **Debuff** càng nặng thưởng càng cao: **`+15% → +30% Vàng` & `+10 → +25 Giáp tối đa`** (riêng *Giáp Thép Hư Không* tăng `+20%` máu quái cộng dồn không giới hạn). Khi hệ số Vàng chạm trần `3.5×`, phần Vàng thừa tự quy đổi thành **`+20 Giáp tối đa & +5% DMG`**.
+- **🏆 Phá Đảo Màn 100:** mở khóa độ khó cao hơn và cho phép chọn **♾️ Tiếp Tục Vô Tận (Màn 101+)** giữ nguyên toàn bộ lõi/vàng/buff hoặc **Kết Thúc & Ghi Danh**.
 
-| Lớp Tàu | Định Vị | Thuộc Tính Cốt Lõi | Đặc Trưng Tác Chiến |
+### 2. ♾️ Vô Tận (Endless)
+- Chế độ sinh tồn cổ điển: thu thập tinh thể **XP** để lên cấp và chọn thẻ nâng cấp ngay trong trận (không giới hạn số màn).
+- Độ khó cố định cân bằng nằm **giữa Vừa và Khó**, áp dụng chung cơ chế tăng máu lũy tiến sau Đợt 10 (`+3%/đợt` quái thường, `+1.5%/đợt` Boss).
+- Bao gồm 14 Lõi Cơ Bản, 12 Lõi Độc Quyền của tàu đang lái và các lõi tuyển chọn phù hợp (loại bỏ lõi thuần tiền/shop).
+
+### 3. 🌐 Chơi Trực Tuyến Đồng Đội (Co-op 2–4 Người)
+- **Tạo/Vào phòng:** chủ phòng tạo mã 4 ký tự để bạn bè tham gia cùng phe.
+- **Cứu đồng đội tại chỗ (In-Combat Revive):** tàu cạn giáp rơi vào trạng thái *Gục Ngã*; đồng đội đứng trong vòng bảo hộ **2.5 giây** để hồi sinh ngay với `40%` giáp.
+- **Hồi sinh qua đợt:** thành viên bị phá hủy hoàn toàn sẽ tự tái xuất ở đầu đợt sau với `50%` giáp.
+
+---
+
+## 🛸 4 Lớp Phi Thuyền, Lõi Độc Quyền & Chiêu Cuối
+
+Mỗi dòng tàu có bộ chỉ số riêng, **Chiêu Cuối (Ultimate)** scale sát thương trực tiếp theo `S.dmg × ultDmgMul` (xóa sạch đạn địch khi kích hoạt, giữ nguyên nhịp tốc độ mượt 6 giây — không slow-motion đồng hồ), và **3 Lõi Độc Quyền (`⭐ ĐỘC QUYỀN`)** chỉ xuất hiện khi bạn lái tàu đó:
+
+| Lớp Tàu | Vai Trò & Chỉ Số Gốc | Chiêu Cuối (`Q`/`E` · `RB`/`Y` · `ULTI`) | 3 Lõi Độc Quyền Riêng |
 | :--- | :--- | :--- | :--- |
-| **STRIKER** | Tiên Phong | Cân bằng toàn diện | Hỏa lực trực diện ổn định; đạn tích hợp sẵn khả năng xuyên giáp (`Pierce +1`). |
-| **COLOSSUS** | Thiết Giáp | Chống chịu cực đại | Lượng máu dày 150 HP; đạn bắn phát nổ diện rộng (`Boom +1`, kích thước đạn x1.35). |
-| **PHANTOM** | Bóng Ma | Cơ động & Bạo kích | Tốc độ bay 11.5; lướt né hồi siêu tốc (0.9s); tỉ lệ đòn đánh chí mạng cơ bản đạt 25%. |
-| **DRONEMASTER** | Chỉ Huy Vệ Tinh | Kiểm soát bản đồ | Khởi đầu cùng 2 Drone tự hành hộ tống, tự động rà quét và bắn tỉa kẻ thù xung quanh. |
+| **⚡ Đột Kích (`STRIKER`)** | `100 HP · Tốc 9.0 · DMG 10 · ROF 5.8 · Xuyên +1` | **Bão Tố Lôi Đình:** Song Lôi Quang + bão lông vũ điện từ + tăng tốc bắn & tốc bay trong 6s. | `S-ARC` Siêu Dẫn Xuyên Giáp · `S-STM` Cánh Lôi Quang Quá Tải · `S-OVR` Xung Nhịp Siêu Âm |
+| **🛡️ Thiết Giáp (`COLOSSUS`)** | `150 HP · Tốc 7.2 · DMG 14 · ROF 4.2 · Nổ +1` | **Tận Thế Nhiệt Hạch:** Liên tục kích nổ Sóng Supernova toàn bản đồ & bão đại bác nổ 360°. | `C-FRT` Pháo Đài Bất Hoại · `C-NVA` Lò Phản Ứng Supernova · `C-JUG` Húc Giáp Titan |
+| **👻 Bóng Ma (`PHANTOM`)** | `75 HP · Tốc 11.5 · Lướt 0.9s · Crit 25%` | **Băng Phong Tuyệt Kỹ:** Song Hàn Băng Laser + bão pha lê + làm chậm trực tiếp toàn bộ quái & **100% Chí Mạng** trong 6s. | `P-MRG` Phân Thân Ảnh Chớp · `P-ICE` Lưỡi Kiếm 0°K · `P-BLK` Bước Nhảy Hư Không |
+| **🤖 Chỉ Huy Drone (`DRONEMASTER`)** | `90 HP · Tốc 8.8 · DMG 10 · 2 Vệ Tinh tự hành` | **Ma Trận Hủy Diệt:** 6 cột Laser Vệ Tinh mở màn & 4 cột Laser xoay 360° quét sạch sân đấu. | `D-SWM` Hạm Đội Bầy Đàn · `D-LZR` Đồng Bộ Laser Vệ Tinh · `D-AGS` Ma Trận Phòng Thủ Vệ Tinh |
 
 ---
 
-# ⚡ Kỹ Năng Tối Thượng (Ultimate Abilities)
+## 🧩 Hệ Thống 95 Lõi Nâng Cấp Roguelite
 
-Tích lũy nộ năng lượng thông qua việc tiêu diệt quái vật hoặc khi nhận sát thương. Khi đạt mốc 100%, nhấn **Q**, **E** (hoặc nút **ULTI** trên di động) để kích hoạt:
-
-> **Quy tắc dọn sàn:** Toàn bộ đạn địch trên đấu trường lập tức bị xóa sạch ngay thời điểm kích hoạt chiêu cuối.
-
-~~~text
-[ Nhận Sát Thương / Diệt Quái ] ──> [ Năng Lượng Đạt 100% ] ──> [ Kích Hoạt Q / E / Nút ULTI ]
-                                                                             │
-             ┌──────────────────────┬──────────────────────┬─────────────────┴─────────────────┐
-             ▼                      ▼                      ▼                                   ▼
-       [ STRIKER ]            [ COLOSSUS ]            [ PHANTOM ]                       [ DRONEMASTER ]
-        Overdrive              Titan Slam              Time Warp                          Orbital Ray
-+150% Tốc bắn, x2 Tốc độ   Bất tử hoàn toàn,      Làm chậm đấu trường 80% (5s),    4 Chùm laser hủy diệt 360°,
-di chuyển trong 5 giây.    Phóng sóng chấn động.  100% Đòn bắn đều chí mạng.       Quét sạch toàn bộ quái vật.
-~~~
+| Nhóm Lõi | Số Lượng | Nguồn Xuất Hiện | Nội Dung Tiêu Biểu |
+| :--- | :---: | :--- | :--- |
+| **Lõi Cơ Bản** | **14** | Qua màn (Chiến Dịch) & Lên cấp (Vô Tận) | `DMG`, `ROF`, `×N` Chùm Đạn, `PRC` Xuyên Giáp, `ORB` Lưỡi Quỹ Đạo, `ARC` Sét Dây Chuyền, `EXP` Nổ Dây Chuyền, `CRT`, `DSH`… |
+| **Lõi Nhỏ Chiến Thuật** | **50** | Qua màn (Chiến Dịch) + 12 lõi tuyển chọn ở Vô Tận | Chia 8 nhánh build: Hỏa Lực, Chí Mạng, Nguyên Tố (Băng/Lửa/Độc/Huyết Ấn), Phòng Thủ, Cơ Động, Chiêu Cuối/Combo, Kinh Tế, Đặc Biệt. |
+| **Lõi Độc Quyền Theo Tàu** | **12** | Qua màn (Chiến Dịch) & Lên cấp (Vô Tận) | 3 lõi signature cho mỗi dòng tàu (`S-ARC/STM/OVR`, `C-FRT/NVA/JUG`, `P-MRG/ICE/BLK`, `D-SWM/LZR/AGS`). |
+| **Lõi Xịn Độc Quyền Shop** | **19** | **Chỉ bán bằng Vàng tại Cửa Hàng Trạm Nghỉ Boss** | **9 Lõi Touhou** (`YMU`, `FLN`, `MRS`, `MKO`, `RMU`, `KSH`, `RSN`, `MLG`, `KKI`) + **10 Lõi Đa Game** lấy cảm hứng từ *Hades (`ZEU`), Risk of Rain 2 (`UKL`), Binding of Isaac (`BRM`), Vampire Survivors (`GRL`), Hollow Knight (`SHC`), Dead Cells (`DCL`), Terraria (`ZNT`), Enter the Gungeon (`GNJ`), Slay the Spire (`SPR`), Ultrakill (`UKR`)*. |
 
 ---
 
-# 🎁 Vật Phẩm Rơi & Cứu Sống Đồng Đội
+## 👹 Hệ Sinh Thái Quái Thường (10 Loại × 5 Địa Hình)
 
-### 1. Vật Phẩm Chiến Trường (Pickups)
-Khi tiêu diệt Quái vật hoặc Boss, các khối năng lượng ngẫu nhiên sẽ xuất hiện trên sàn đấu:
-- 🟢 **Nano Heal (Xanh ngọc):** Hồi phục lập tức 40 điểm Giáp.
-- 🔵 **Super Magnet (Xanh điện):** Tạo lực từ trường hút toàn bộ tinh thể EXP trên bản đồ về tàu.
-- 🔴 **EMP Nuke (Đỏ cam):** Kích nổ sóng từ trường quét sạch đạn địch và gây 350 sát thương diện rộng.
-- 🟡 **Overcharge Boost (Vàng kim):** Kích hoạt trạng thái hỏa lực cực hạn (Nhân đôi x2 sát thương) trong 10 giây.
+Toàn bộ 10 loại quái thường đều được điêu khắc hữu cơ và vẽ tay biến thể riêng cho từng bản đồ (**50 mẫu 3D**), xuất hiện tuần tự ngay trong **7 màn đầu tiên**:
 
-### 2. Cơ Chế Cứu Sống Đồng Đội Tại Chỗ (In-Combat Revive)
-- Trong chế độ nhiều người chơi, phi thuyền cạn kiệt HP sẽ rơi vào trạng thái **Gục Ngã (Downed)** kèm vòng bảo hộ năng lượng.
-- Đồng đội chỉ cần di chuyển vào phạm vi bảo hộ và giữ vững vị trí trong **2.5 giây** để hồi sinh đồng đội với **40% Giáp** ngay trong đợt đấu mà không cần đợi sang màn tiếp theo.
+| Xuất Hiện | Loại Quái | Vai Trò & Kỹ Năng Đặc Trưng |
+| :---: | :--- | :--- |
+| **Màn 1** | **Truy Đuổi (`chaser`)** | Áp sát nhanh theo bầy đàn (*Yêu Quạ Tengu / Dơi Huyết Nguyệt / Tiên Băng / Thỏ Ngọc / Mắt Hư Không*). |
+| **Màn 2** | **Pháo Thủ (`shooter`)** | Giữ cự ly trung bình, di chuyển ngang & bắn đạn đặc trưng của từng bản đồ. |
+| **Màn 2** | **Kỵ Sĩ Xung Kích (`lancer`)** | Áp sát `12.5m` → dừng **tụ lực `0.65s`** kèm vòng cảnh báo → **lao vọt siêu tốc (`19.5 m/s`)**. |
+| **Màn 3** | **Phân Tách (`splitter`)** | Chết vỡ thành 3 quái nhỏ (`mini`) cực nhanh. |
+| **Màn 3** | **Xạ Thủ Quang Tuyến (`sniper`)** | Đứng tầm xa, chiếu **tia laser cảnh báo `0.85s`** rồi bắn tia Quang Tuyến xuyên đấu trường. |
+| **Màn 4** | **Thiết Giáp (`tank`)** | Vệ thần giáp dày, máu lớn, tỉ lệ rơi vật phẩm cao hơn quái thường. |
+| **Màn 4** | **Cảm Tử Hư Không (`bomber`)** | Lao nhanh về phía tàu; áp sát `< 3.2m` hoặc khi bị hạ sẽ **nổ tung vòng 6 viên đạn lửa 360°**. |
+| **Màn 6** | **Vệ Binh Khiên (`shielder`)** | Sở hữu **Vòm Khiên Cong phía trước giảm `-75%` sát thương trực diện** & bắn chùm 3 viên đạn quạt. |
+| **Màn 7** | **Tu Sĩ Hồi Phục (`healer`)** | Đứng tuyến sau, mỗi `3.2s` phát **Sóng Hồi Máu xanh ngọc `9m` (+22% HP)** cho quái thường xung quanh. |
 
 ---
 
-# 👾 Thử Thách 10 Đại Boss (Wave 10 - 100)
-
-Cứ mỗi 10 đợt sóng, hệ thống sẽ xuất hiện một Boss mang cơ chế thử thách kỹ năng và sự phối hợp:
+## 👾 Thử Thách 10 Đại Boss (Đợt 10 – 100)
 
 | Đợt | Đại Boss | Cơ Chế Tác Chiến & Khắc Chế |
 | :---: | :--- | :--- |
-| **10** | **Nữ Hoàng Tổ Ong** | Miễn nhiễm sát thương khi đóng vỏ; chỉ nhận sát thương khi mở vỏ đẻ trứng. Cần ưu tiên phá trứng trước khi nở. |
-| **20** | **Cự Thạch Phân Rã** | Phóng sóng chấn động liên tục (dùng lướt né để vượt qua). Khi bị tiêu diệt sẽ phân tách thành 2 khối vừa và 4 khối nhỏ. |
-| **30** | **Hố Đen** | Hút tàu và bẻ cong quỹ đạo đạn; chỉ bắn được khi hố đen "thở ra" (vành đai năng lượng đổi sang màu đỏ rực). |
-| **40** | **Gương Song Sinh** | Mặt gương phản dội đạn ngược lại; tập trung hỏa lực vào mặt tối và phải hạ cả 2 phân thân cách nhau không quá 3 giây. |
-| **50** | **Nhạc Trưởng Hư Không** | Tạo khiên nốt nhạc bảo vệ; phải bắn hạ toàn bộ nốt nhạc bay và luồn lách né các vạch laser cảnh báo màu đỏ. |
-| **60** | **Bóng Ma Săn Mồi** | Tàng hình gần như hoàn toàn; người chơi phải canh thời điểm lướt né chuẩn xác khi bị vòng khóa mục tiêu đỏ xuất hiện. |
-| **70** | **Kẻ Đánh Cắp** | Hút trộm tinh thể EXP và thẻ nâng cấp của tàu; dồn hỏa lực tiêu diệt nhanh để lấy lại toàn bộ tài nguyên. |
-| **80** | **Đồng Hồ Thời Gian** | Quét laser kim đồng hồ xoay tròn, tạo vùng làm chậm và tự tua ngược máu nếu không bị dồn sát thương đủ nhanh. |
-| **90** | **Rồng Plasma** | Thân rồng gồm nhiều phân đốt; cần phá hủy từng đốt thân trước khi đầu rồng có thể nhận sát thương (khi còn dưới 5 đốt). |
-| **100** | **Lõi Hư Không Tối Thượng** | Trận chiến 3 giai đoạn; giai đoạn cuối cùng đấu trường bị thu hẹp tối đa đòi hỏi kỹ năng né tránh chính xác. |
+| **10** | **Nữ Hoàng Tổ Ong** | Miễn nhiễm khi đóng vỏ; chỉ nhận sát thương khi mở vỏ đẻ trứng. Ưu tiên phá trứng trước khi nở. |
+| **20** | **Cự Thạch Phân Rã** | Phóng sóng chấn động liên tục (dùng lướt né vượt qua); vỡ thành các khối nhỏ hơn khi hạ. |
+| **30** | **Hố Đen** | Hút tàu và bẻ cong đạn; chỉ lộ lõi nhận sát thương khi "thở ra" (vành đai chuyển đỏ rực). |
+| **40** | **Gương Song Sinh** | Mặt gương phản xạ đạn; bắn vào mặt tối và hạ cả hai trong giới hạn hồi sinh (`3s–7s` tùy độ khó). |
+| **50** | **Nhạc Trưởng Hư Không** | Tạo khiên nốt nhạc bảo vệ; phá sạch nốt nhạc bay và né các vạch laser cảnh báo. |
+| **60** | **Bóng Ma Săn Mồi** | Tàng hình và triệu hồi phân thân; canh lướt né khi vòng khóa mục tiêu đỏ xuất hiện. |
+| **70** | **Kẻ Đánh Cắp** | Hút trộm nâng cấp/tài nguyên của tàu; dồn sát thương hạ nhanh để thu hồi toàn bộ. |
+| **80** | **Đồng Hồ Thời Gian** | Quét laser kim đồng hồ, tạo vùng làm chậm và tua ngược máu nếu ngừng dồn sát thương. |
+| **90** | **Rồng Plasma** | Thân dài nhiều phân đốt; phá dần đốt thân để mở giáp phần đầu rồng. |
+| **100** | **Thần Chủ Tối Thượng (5 Hình Thái Theo Map)** | Trận chiến 3 giai đoạn cực hạn, đấu trường thu hẹp dần ở giai đoạn cuối với đạn đặc trưng từng bản đồ. |
 
-> **Chế độ Luyện Tập Boss:** Thêm tham số `?dot=` vào sau URL trình duyệt (Ví dụ: `?dot=50`) để vào thẳng đợt sóng mong muốn cùng hệ thống thẻ bài nâng cấp được chuẩn bị sẵn.
-
----
-
-# 🏆 Bảng Xếp Hạng "Vua Trò Chơi"
-
-- **Cơ chế ghi danh:** Khi kết thúc ván đấu (Game Over), hệ thống tự động ghi nhận điểm số:
-  - *Chơi đơn:* Người chơi nhập tên đại diện trực tiếp tại màn hình kết quả.
-  - *Chơi Co-op:* Chủ phòng đại diện nhập tên vinh danh chung cho cả đội.
-- **Vinh danh:** Người chơi có điểm số cao nhất sẽ xuất hiện trực tiếp tại Menu chính với danh hiệu **Vua Trò Chơi**. Bấm nút **VUA TRÒ CHƠI** để tra cứu bảng vàng Top 50.
-- **Lưu ý:** Chế độ luyện tập (`?dot=`) không ghi nhận điểm vào bảng xếp hạng. Máy chủ có tích hợp thuật toán lọc điểm số bất thường để giữ tính công bằng.
+> **Chế độ Luyện Tập Boss:** Thêm `?dot=<số màn>` vào URL (ví dụ `?dot=50`) để vào thẳng màn mong muốn với bộ nâng cấp thử nghiệm (không ghi điểm lên Bảng Xếp Hạng).
 
 ---
 
-# ⚙️ Tùy Chỉnh & Âm Nhạc Trong Game
+## 🎁 Vật Phẩm Chiến Trường (Pickups)
 
-### 1. Cài Đặt Hệ Thống (Settings)
-Người chơi có thể truy cập phần Cài đặt tại Menu chính hoặc màn hình Tạm dừng (Pause):
-- **Âm lượng:** Điều chỉnh độc lập âm lượng nhạc nền (BGM) và hiệu ứng âm thanh (SFX).
-- **Chất lượng hình ảnh:** 3 mức *Thấp / Vừa / Cao* (thiết bị di động hoặc máy cấu hình yếu nên chọn mức Thấp để tối ưu khung hình).
-- **Hiệu ứng trực quan:** Bật/tắt rung chấn màn hình (Screen Shake) và hiển thị chỉ số sát thương nảy số (Damage Numbers).
+> **Quy tắc rơi đồ:** **Chỉ kẻ địch bị hạ trực tiếp bởi tàu** (đạn, vệ tinh, lưỡi quỹ đạo, lướt né, chiêu cuối, lõi tấn công) mới có tỉ lệ rớt vật phẩm buff & vé Gacha (tối đa 3 buff từ quái thường/màn). Diệt quái bằng **Bom EMP** chỉ rơi Tiền Vàng hoặc XP.
 
-### 2. Hệ Thống Âm Thanh (Audio Engine)
-- Sử dụng công nghệ Web Audio API để xử lý âm thanh thời gian thực và tự tổng hợp nhạc nền điện tử trong trường hợp không tải tệp tĩnh.
-- Hỗ trợ phát nhạc nền định dạng MP3, kiểm soát ngưỡng âm lượng an toàn nhằm duy trì trải nghiệm giải trí ổn định.
+- 🟢 **Nano Heal:** Hồi ngay `40` Giáp.
+- 🔵 **Super Magnet:** Hút toàn bộ Tiền Vàng (Chiến Dịch) hoặc Tinh thể XP (Vô Tận) trên sân về tàu.
+- 🔴 **EMP Nuke:** Xóa sạch đạn địch và gây sát thương diện rộng toàn sân (`350` quái thường / `180` Boss).
+- 🟡 **Overcharge Boost:** Nhân đôi **`×2` sát thương** trong `10` giây (kéo dài thêm nhờ lõi `BST`).
+- 🟣 **🎟️ Vé Gacha Định Mệnh *(chỉ Chiến Dịch)*:** Cực hiếm — dùng để quay thêm lượt tại Máy Gacha Hậu Boss.
+
+---
+
+## 🕹️ Điều Khiển & Cài Đặt
+
+| Thao Tác | PC (Phím & Chuột) | Tay Cầm Xbox | Di Động (Cảm Ứng) |
+| :--- | :--- | :--- | :--- |
+| **Di chuyển** | `W A S D` / Phím mũi tên | Cần trái (`LS`) | Kéo nửa trái màn hình |
+| **Ngắm & Bắn** | Chuột + Giữ chuột trái | Cần phải (`RS`) + `RT` | Kéo nửa phải màn hình |
+| **Tự bắn (Auto-Fire)** | `F` | `X` | Nút `AUTO` |
+| **Lướt né (i-frame)** | `Space` / Chuột phải | `LB` / `LT` / `A` / `B` | Nút `LƯỚT` |
+| **Chiêu cuối (Ulti)** | `Q` / `E` | `RB` / `Y` | Nút `ULTI` |
+| **Xem nâng cấp & chỉ số** | Giữ `Tab` | Giữ `D-Pad ↑` | Nút `⚡ X NÂNG CẤP` góc trái |
+| **Tạm dừng / Đổi nhạc** | `Esc` / `P` · nút HUD | `Menu` · `View` / `R3` | Nút `||` / `♪` góc phải |
+
+- **4 Mức Chất Lượng Đồ Họa:** *Khoai Tây (Siêu nhẹ) / Thấp / Vừa / Cao* + tự động cân bằng trên di động để giữ 60 FPS.
+- **Tùy chỉnh trực quan:** Âm lượng BGM/SFX độc lập, rung màn hình, số sát thương nảy, chọn màu phi thuyền và chọn Đấu Trường ưa thích ngay tại Menu.
+
+---
+
+## 💻 Cài Đặt & Chạy Cục Bộ
+
+- **Chơi Offline (Không cần cài đặt):** mở trực tiếp tệp `game/index.html` trên trình duyệt.
+- **Chạy đầy đủ Online Co-op & Bảng Xếp Hạng cục bộ:**
+  ```bash
+  npm install
+  npm start
+  ```
+  Sau đó mở trình duyệt tại `http://localhost:3000`.
+
+---
+
+## 📁 Cấu Trúc Thư Mục Chính
+
+```text
+├── server/
+│   └── server.js              # Máy chủ HTTP, WebSocket Co-op & API Bảng Xếp Hạng
+└── game/
+    ├── index.html             # Giao diện chính, Menu, Trạm Nâng Cấp, Gacha & HUD
+    ├── main.js                # Vòng lặp game, vật lý đạn, AI quái & hiệu ứng lõi
+    ├── styles/style.css       # Giao diện PC, Mobile PWA & Overlay nâng cấp
+    ├── core/                  # config.js, renderer.js, arena.js, arena-art.js, audio.js
+    ├── engine/                # GameEngine.js, ObjectPool.js, CameraController.js
+    ├── entities/              # Ship.js, Drone.js, Enemy.js, Pickup.js, enemies.js, entity-art.js, bosses.js, fx.js
+    ├── systems/               # campaign.js, upgrades.js, cores-minor.js, cores-extra.js, combat.js, wave.js
+    ├── network/               # net.js, sync.js
+    └── ui/                    # menu.js, hud.js, controls.js, gamepad.js, InputManager.js
+```
